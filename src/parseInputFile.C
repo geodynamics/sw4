@@ -990,7 +990,7 @@ if( m_mesh_refinements || m_sg_damping_order == 6 )
      else if( startswith("scale=",token))
      {
         token +=6;
-        proj0 << " +scale=" << atof(token);
+        proj0 << " +k_0=" << token;
         use_geoprojection = true;
      }
      else
