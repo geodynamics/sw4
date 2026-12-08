@@ -336,24 +336,28 @@ TimeSeries::TimeSeries(EW* a_ew, std::string fileName, std::string staName,
   m_rec_gp_lon = lond;
   m_rec_gp_lat = latd;
 
-  m_calpha = cos(M_PI * m_x_azimuth / 180.0);
-  m_salpha = sin(M_PI * m_x_azimuth / 180.0);
+  const double azimuth = a_ew->getLocalGridAzimuth(m_rec_lon, m_rec_lat);
+  m_calpha = cos(M_PI * azimuth / 180.0);
+  m_salpha = sin(M_PI * azimuth / 180.0);
 
-  float_sw4 cphi = cos(M_PI * m_rec_lat / 180.0);
-  float_sw4 sphi = sin(M_PI * m_rec_lat / 180.0);
+  if (a_ew->hasGeographicProjection()) {
+    m_thxnrm = m_salpha;
+    m_thynrm = m_calpha;
+  } else {
+    float_sw4 cphi = cos(M_PI * m_rec_lat / 180.0);
+    float_sw4 sphi = sin(M_PI * m_rec_lat / 180.0);
 
-  float_sw4 metersperdegree = a_ew->getMetersPerDegree();
+    float_sw4 metersperdegree = a_ew->getMetersPerDegree();
 
-  //
-  // NOTE: this calculation assumes a spheroidal mapping
-  //
-  m_thxnrm = m_salpha + (mX * m_salpha + mY * m_calpha) / cphi /
-                            metersperdegree * (M_PI / 180.0) * sphi * m_calpha;
-  m_thynrm = m_calpha - (mX * m_salpha + mY * m_calpha) / cphi /
-                            metersperdegree * (M_PI / 180.0) * sphi * m_salpha;
-  float_sw4 nrm = sqrt(m_thxnrm * m_thxnrm + m_thynrm * m_thynrm);
-  m_thxnrm /= nrm;
-  m_thynrm /= nrm;
+    // Legacy spheroidal mapping for grids without a PROJ projection.
+    m_thxnrm = m_salpha + (mX * m_salpha + mY * m_calpha) / cphi /
+                              metersperdegree * (M_PI / 180.0) * sphi * m_calpha;
+    m_thynrm = m_calpha - (mX * m_salpha + mY * m_calpha) / cphi /
+                              metersperdegree * (M_PI / 180.0) * sphi * m_salpha;
+    float_sw4 nrm = sqrt(m_thxnrm * m_thxnrm + m_thynrm * m_thynrm);
+    m_thxnrm /= nrm;
+    m_thynrm /= nrm;
+  }
 
   // Set station ref utc = simulation ref utc
   // m_t0 = 0 is set by default above.

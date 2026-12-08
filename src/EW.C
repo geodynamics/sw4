@@ -1289,6 +1289,26 @@ void EW::computeCartesianCoord(double& x, double& y, double lon, double lat) {
 }
 
 //-----------------------------------------------------------------------
+// True-north azimuth of the local grid X axis, in degrees.
+double EW::getLocalGridAzimuth(double lon, double lat) const
+{
+   if (!m_geoproj)
+      return mGeoAz;
+
+   // Follow the projected meridian through the same coordinate transformation
+   // used for station and source locations.
+   const double step = 1e-5; // degrees, about one meter
+   double xn, yn, xs, ys;
+   m_geoproj->computeCartesianCoord(xn, yn, lon, std::min(90.0, lat + step));
+   m_geoproj->computeCartesianCoord(xs, ys, lon, std::max(-90.0, lat - step));
+   const double dx = xn - xs;
+   const double dy = yn - ys;
+   CHECK_INPUT(std::isfinite(dx) && std::isfinite(dy) && (dx != 0 || dy != 0),
+               "ERROR: cannot determine local grid azimuth at longitude " << lon
+               << ", latitude " << lat);
+   return std::atan2(-dy, dx) * (180.0 / M_PI);
+}
+
 void EW::computeGeographicCoord(double x, double y, double& longitude,
                                 double& latitude) {
   // conversion factor between degrees and radians

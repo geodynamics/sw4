@@ -46,7 +46,7 @@ void readRuptureHDF5(char *fname,
                      std::vector<std::vector<Source *> > &a_GlobalUniqueSource,
                      EW *ew, int event, float_sw4 m_global_xmax,
                      float_sw4 m_global_ymax, float_sw4 m_global_zmax,
-                     float_sw4 mGeoAz, float_sw4 xmin, float_sw4 ymin,
+                     float_sw4 xmin, float_sw4 ymin,
                      float_sw4 zmin, int mVerboses, int nreader);
 
 void readStationInfoHDF5(string inFileName, std::vector<string> *staname,
