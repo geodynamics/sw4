@@ -850,7 +850,7 @@ void EW::processGrid(char* buffer)
      else if( startswith("scale=",token))
      {
         token +=6;
-        proj0 << " +scale=" << atof(token);
+        proj0 << " +k_0=" << token;
 	use_geoprojection = true;
      }
      else
