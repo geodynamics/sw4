@@ -473,6 +473,10 @@ printf("\n***** PPW = minVs/h/maxFrequency ********\n");
 
   assign_supergrid_damping_arrays();
 
+  if (!m_testing && !m_twilight_forcing && !m_energy_test && !m_rayleigh_wave_test)
+    for (const auto& sources : a_GlobalUniqueSources)
+      scaleRuptureMoments(sources);
+
 // convert Qp and Qs to muVE, lambdaVE, and compute unrelaxed lambda, mu
   if( m_use_attenuation )
   {
@@ -684,17 +688,58 @@ cout << "SBP+SG      BndryWind  InitPath  SetElastic  EvalResol  ViscoElastic  C
 
 
 //-----------------------------------------------------------------------
+// SRF moments use the model rigidity before attenuation changes mMu to the
+// unrelaxed modulus for time stepping.
+void EW::scaleRuptureMoments(const vector<Source*>& sources)
+{
+  int needsScaling = 0;
+#pragma omp parallel for reduction(|:needsScaling)
+  for (size_t s = 0; s < sources.size(); ++s)
+    needsScaling |= sources[s]->get_CorrectForMu();
+
+  MPI_Allreduce(MPI_IN_PLACE, &needsScaling, 1, MPI_INT, MPI_MAX,
+                m_cartesian_communicator);
+  if (!needsScaling)
+    return;
+
+  const int sourceCount = sources.size();
+  vector<float_sw4> shearModuli(sourceCount, -1.0);
+#pragma omp parallel for
+  for (int s = 0; s < sourceCount; ++s)
+  {
+    auto* source = sources[s];
+    if (source->get_CorrectForMu() && source->myPoint())
+      shearModuli[s] = mMu[source->m_grid](source->m_i0, source->m_j0, source->m_k0);
+  }
+
+  MPI_Allreduce(MPI_IN_PLACE, shearModuli.data(), sourceCount, m_mpifloat,
+                MPI_MAX, m_cartesian_communicator);
+
+#pragma omp parallel for
+  for (int s = 0; s < sourceCount; ++s)
+  {
+    auto* source = sources[s];
+    if (source->get_CorrectForMu())
+    {
+      float_sw4 mxx, mxy, mxz, myy, myz, mzz;
+      source->getMoments(mxx, mxy, mxz, myy, myz, mzz);
+      const float_sw4 mu = shearModuli[s];
+      source->setMoments(mu*mxx, mu*mxy, mu*mxz, mu*myy, mu*myz, mu*mzz);
+      source->set_CorrectForMu(false);
+    }
+  }
+}
+
 void EW::preprocessSources( vector<vector<Source*> > & a_GlobalUniqueSources )
 {
 // This routine should be called once, after setupRun (can we include it in setupRun?)
 
 // For non-testing modes, this routine performs the following tasks:
 // 1: computes the epicenter, i.e. the location of the source with the earliest start time
-// 2: if any source returns get_ShearModulusFactor() == true, it multiplies Mij by the shear modulus
-// 3: evaluate the min and max z-coordinate of all sources
-// 4: sets freq=1/dt in all sources with iDirac time-function
-// 5: modifies the time function if pre-filtering is enabled *** MOVED TO Source:prepareTimeFunc() ***
-// 6: saves a GMT file if requested
+// 2: evaluate the min and max z-coordinate of all sources
+// 3: sets freq=1/dt in all sources with iDirac time-function
+// 4: modifies the time function if pre-filtering is enabled *** MOVED TO Source:prepareTimeFunc() ***
+// 5: saves a GMT file if requested
 
 // make sure that the material model is in place
 
@@ -831,86 +876,6 @@ for( int e=0 ; e < a_GlobalUniqueSources.size() ; e++ )
 
 #endif // SW4 backend
 compute_epicenter( a_GlobalUniqueSources[e], e );
-
-// Set up 'normal' sources for point_source_test, lamb_test, or standard seismic case.
-
-// if the sources were defined by a rupture file, we need to multiply the Mij coefficients by mu (shear modulus)
-          bool need_mu_corr=false;
-#pragma omp parallel for reduction(||:need_mu_corr)
-          for( int i=0 ; i < a_GlobalUniqueSources[e].size() ; i++ )
-             need_mu_corr = (need_mu_corr || a_GlobalUniqueSources[e][i]->get_CorrectForMu( ));
-
-// must communicate need_mu_corr
-          int mu_corr_global=0, mu_corr_loc= need_mu_corr? 1:0;
-
-// take max over all procs to communicate
-          MPI_Allreduce( &mu_corr_loc, &mu_corr_global, 1, MPI_INT, MPI_MAX, m_cartesian_communicator);
-          need_mu_corr=(bool) mu_corr_global;
-
-// tmp
-//      printf(" Proc #%i, sources needs correction for shear modulus: %s\n", getRank(), need_mu_corr? "TRUE":"FALSE");
-
-          if (!mQuiet && mVerbose >= 3 && proc_zero() )
-             printf(" Some sources needs correction for shear modulus: %s\n", need_mu_corr? "TRUE":"FALSE");
-
-          if (need_mu_corr)
-          {
-             int nSources=a_GlobalUniqueSources[e].size();
-        // if (proc_zero())
-        //   printf("Number of sources: %i\n", nSources);
-
-// allocate a temp array for the mu value at all source locations
-             float_sw4 *mu_source_loc = new float_sw4[nSources];
-             float_sw4 *mu_source_global = new float_sw4[nSources];
-// initialize
-
-#pragma omp parallel for
-             for (int s=0; s<nSources; s++)
-             {
-                mu_source_loc[s]=-1.0;
-                mu_source_global[s]=-1.0;
-             }
-
-// fill in the values that are known to this processor
-#pragma omp parallel for
-             for (int s=0; s<nSources; s++)
-                if (a_GlobalUniqueSources[e][s]->myPoint())
-                {
-                   int is=a_GlobalUniqueSources[e][s]->m_i0;
-                   int js=a_GlobalUniqueSources[e][s]->m_j0;
-                   int ks=a_GlobalUniqueSources[e][s]->m_k0;
-                   int gs=a_GlobalUniqueSources[e][s]->m_grid;
-
-// tmp
-                   mu_source_loc[s] = mMu[gs](is,js,ks);
-// printf("Proc #%i, source#%i, i=%i, j=%i, k=%i, g=%i, mu=%e\n", getRank(), s, is, js, ks, gs, mu_source_loc[s]);
-                }
-// take max over all procs: communicate
-             MPI_Allreduce( mu_source_loc, mu_source_global, nSources, m_mpifloat, MPI_MAX, m_cartesian_communicator);
-
-             if (!mQuiet && mVerbose >= 3 && proc_zero() )
-                printf(" Done communicating shear modulus to all procs\n");
-// tmp
-        // for (s=0; s<nSources; s++)
-        //   printf("Proc #%i, source#%i, mu=%e\n", getRank(), s, mu_source_global[s]);
-
-// scale all moments components
-#pragma omp parallel for
-             for (int s=0; s<nSources; s++)
-                if (a_GlobalUniqueSources[e][s]->get_CorrectForMu())
-                {
-                   float_sw4 mu, mxx, mxy, mxz, myy, myz, mzz;
-                   mu = mu_source_global[s];
-                   a_GlobalUniqueSources[e][s]->getMoments( mxx, mxy, mxz, myy, myz, mzz);
-                   a_GlobalUniqueSources[e][s]->setMoments( mu*mxx, mu*mxy, mu*mxz, mu*myy, mu*myz, mu*mzz);
-// lower the flag
-                   a_GlobalUniqueSources[e][s]->set_CorrectForMu(false);
-                }
-// cleanup
-             delete[] mu_source_loc;
-             delete[] mu_source_global;
-          } // end if need_mu_corr
-
 
 // limit max freq parameter (right now the raw freq parameter in the time function) Either rad/s or Hz depending on the time fcn
       // if (m_limit_source_freq)

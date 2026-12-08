@@ -1644,6 +1644,7 @@ class EW {
 
  private:
   // void preprocessSources(vector<Source*>& a_GlobalSources);
+  void scaleRuptureMoments(const vector<Source*>& sources);
   void preprocessSources(vector<vector<Source*>>& a_GlobalSources);
   void revvector(int npts, float_sw4* v);
 
@@ -3466,6 +3467,7 @@ vector<float_sw4> m_curviRefLev;
 
 
 private:
+void scaleRuptureMoments(const vector<Source*>& sources);
 void preprocessSources( vector<vector<Source*> >& a_GlobalSources );
 void revvector( int npts, float_sw4* v );
 
