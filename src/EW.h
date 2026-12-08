@@ -645,6 +645,8 @@ int getNumberOfParallelPaddingPoints(){return m_ppadding;};
 float_sw4 getLonOrigin(){ return mLonOrigin;};
 float_sw4 getLatOrigin(){ return mLatOrigin;};
 float_sw4 getGridAzimuth(){ return mGeoAz;};
+bool hasGeographicProjection() const { return m_geoproj != nullptr; }
+double getLocalGridAzimuth(double lon, double lat) const;
 float_sw4 getMetersPerDegree(){ return mMetersPerDegree;};
 bool usingParallelFS(){ return m_pfs;};
 int getNumberOfWritersPFS(){ return m_nwriters;};
