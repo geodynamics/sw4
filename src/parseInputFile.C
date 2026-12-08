@@ -795,7 +795,7 @@ void EW::processGrid(char* buffer) {
     //                        123456789
     else if (startswith("scale=", token)) {
       token += 6;
-      proj0 << " +scale=" << atof(token);
+      proj0 << " +k_0=" << token;
       use_geoprojection = true;
     } else {
       badOption("grid", token);
