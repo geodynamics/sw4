@@ -2576,8 +2576,10 @@ void Source::set_grid_point_sources4(EW* a_EW,
                 float_sw4 jaci;
                 if (curvilineargm1)
                   jaci = 1 / a_EW->mJ[g - 1](i, j, kk);
-                else
-                  jaci = 1.0 / (8 * h * h * h);
+                else {
+                  const float_sw4 hc = a_EW->mGridSize[g - 1];
+                  jaci = 1.0 / (hc * hc * hc);
+                }
 
                 float_sw4 fx =
                     -(mForces[0] * wFx + mForces[1] * wFy + mForces[2] * wFz) *
