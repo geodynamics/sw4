@@ -2152,7 +2152,10 @@ float_sw4 wF = wghi[i-ic+2]*wghj[j-jc+2]*wghk[k-kc+2];
                      if( curvilineargm1 )
                         wF /= a_EW->mJ[g-1](i,j,kk);
                      else
-                        wF /= 8*h*h*h;
+                     {
+                        const float_sw4 hc = a_EW->mGridSize[g - 1];
+                        wF /= hc * hc * hc;
+                     }
 
 #endif // SW4 backend
 GridPointSource* sourcePtr = new GridPointSource( mFreq, mT0,
@@ -2698,7 +2701,10 @@ dh1[0] = -(mForces[0]*wFxdx0dx0 + mForces[1]*wFydx0dx0+mForces[2]*wFzdx0dx0)*jac
                      if( curvilineargm1 )
                         jaci = 1/a_EW->mJ[g-1](i,j,kk);
                      else
-                        jaci = 1.0/(8*h*h*h);
+                     {
+                        const float_sw4 hc = a_EW->mGridSize[g - 1];
+                        jaci = 1.0 / (hc * hc * hc);
+                     }
 
                      float_sw4 fx = -(mForces[0]*wFx+mForces[1]*wFy+mForces[2]*wFz)*jaci;
                      float_sw4 fy = -(mForces[1]*wFx+mForces[3]*wFy+mForces[4]*wFz)*jaci;
