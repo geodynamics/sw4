@@ -754,7 +754,7 @@ void readStationInfoHDF5(string inFileName, vector<string> *staname, vector<doub
   return;
 }
 
-void readRuptureHDF5(char *fname, vector<vector<Source*> > & a_GlobalUniqueSources, EW *ew, int event, float_sw4 m_global_xmax, float_sw4 m_global_ymax, float_sw4 m_global_zmax, float_sw4 mGeoAz, float_sw4 xmin, float_sw4 ymin, float_sw4 zmin, int mVerbose, int nreader)
+void readRuptureHDF5(char *fname, vector<vector<Source*> > & a_GlobalUniqueSources, EW *ew, int event, float_sw4 m_global_xmax, float_sw4 m_global_ymax, float_sw4 m_global_zmax, float_sw4 xmin, float_sw4 ymin, float_sw4 zmin, int mVerbose, int nreader)
 {
   bool is_debug = true;
   int world_rank, world_size;
@@ -1071,7 +1071,7 @@ void readRuptureHDF5(char *fname, vector<vector<Source*> > & a_GlobalUniqueSourc
   // convert strike, dip, rake to Mij
       float_sw4 radconv = M_PI / 180.;
       float_sw4 S, D, R;
-      stk -= mGeoAz; // subtract off the grid azimuth
+      stk -= ew->getLocalGridAzimuth(lon, lat);
       S = stk*radconv; D = dip*radconv; R = rake*radconv;
 
       mxx = -1.0 * ( sin(D) * cos(R) * sin (2*S) + sin(2*D) * sin(R) * sin(S)*sin(S) );

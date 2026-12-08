@@ -7200,7 +7200,9 @@ if ( strikeDipRake )
     {
       float_sw4 radconv = M_PI / 180.;
       float_sw4 S, D, R;
-      strike -= mGeoAz; // subtract off the grid azimuth
+      if (!geoCoordSet && hasGeographicProjection())
+        computeGeographicCoord(x, y, lon, lat);
+      strike -= getLocalGridAzimuth(lon, lat);
       S = strike*radconv; D = dip*radconv; R = rake*radconv;
 
       mxx = -1.0 * ( sin(D) * cos(R) * sin (2*S) + sin(2*D) * sin(R) * sin(S)*sin(S) );
@@ -7375,7 +7377,7 @@ void EW::processRuptureHDF5(char* buffer, vector<vector<Source*> > & a_GlobalUni
 
   if (rfileset)
     readRuptureHDF5(rfile, a_GlobalUniqueSources, this, event, m_global_xmax,
-                    m_global_ymax, m_global_zmax, mGeoAz, xmin, ymin, zmin,
+                    m_global_ymax, m_global_zmax, xmin, ymin, zmin,
                     mVerbose, m_nwriters);
 
   etime = MPI_Wtime();
@@ -7452,7 +7454,7 @@ void EW::processRuptureHDF5(char* buffer, vector<vector<Source*> > & a_GlobalUni
   {
      event = global_to_local_event(event);
   if( rfileset)
-    readRuptureHDF5(rfile, a_GlobalUniqueSources, this, event, m_global_xmax, m_global_ymax, m_global_zmax, mGeoAz, xmin, ymin, zmin, mVerbose, m_nwriters);
+    readRuptureHDF5(rfile, a_GlobalUniqueSources, this, event, m_global_xmax, m_global_ymax, m_global_zmax, xmin, ymin, zmin, mVerbose, m_nwriters);
   }
 
   etime = MPI_Wtime();
@@ -7892,7 +7894,7 @@ printf(
 // convert strike, dip, rake to Mij
         float_sw4 radconv = M_PI / 180.;
         float_sw4 S, D, R;
-        stk -= mGeoAz; // subtract off the grid azimuth
+        stk -= getLocalGridAzimuth(lon, lat);
         S = stk*radconv; D = dip*radconv; R = rake*radconv;
 
         mxx = -1.0 * ( sin(D) * cos(R) * sin (2*S) + sin(2*D) * sin(R) * sin(S)*sin(S) );
