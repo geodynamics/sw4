@@ -212,9 +212,10 @@ void GridGeneratorGaussianHill::grid_mapping_diff(
       //      z = m_topo_zmax - (nz-s)*h;
       float_sw4 zeta  = (s-1)*izb;
       zq = zr = 0;
-      zs = h*(nz-1);
+      zs = h;
       if( zeta < 1 )
       {
+         zs = h*(nz-1);
          int m=m_grid_interpolation_order; // shorter name
          float_sw4 tau, tauq, taur, tauqq, tauqr, taurr;
          topder( (q-1)*h, (r-1)*h, tau, tauq, taur );
