@@ -45,8 +45,7 @@ void receiver_orientation(TimeSeries* series, int component,
     axis = component < 3 ? component : 0;
   else if (mode == TimeSeries::DisplacementGradient)
     axis = component == 4 ? 1 : component == 8 ? 2 : 0;
-  const bool geographic = !series->getXYZcomponent() &&
-      (mode == TimeSeries::Displacement || mode == TimeSeries::Velocity);
+  const bool geographic = !series->getXYZcomponent() && sw4::receiver_vector(mode);
   azimuth = axis == 2 ? 0.f : geographic ? (axis == 0 ? 90.f : 0.f)
                                          : series->getXaz() + 90.f*axis;
   inclination = axis == 2 ? (geographic ? 0.f : 180.f) : 90.f;
