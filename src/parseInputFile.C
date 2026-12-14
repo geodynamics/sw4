@@ -2958,59 +2958,64 @@ void EW::processGMT(char* buffer)
 
 //-----------------------------------------------------------------------
 void EW::parsedate( char* datestr, int& year, int& month, int& day, int& hour, int& minute,
-                    int& second, int& msecond, int& fail )
+		    int& second, int& msecond, int& fail )
 {
-          // Format: 01/04/2012:17:34:45.2343 (Month/Day/Year:Hour:Min:Sec.fraction)
-   fail = 0;
-   int n = strlen(datestr);
-   //      cout << "x" << datestr << "x" << endl;
-   //   cout << "strlen = " << n << endl;
-   int i = 0;
-   string buf="";
-   while( i<n )
-   {
-      if( datestr[i]=='/' || datestr[i]==':' || datestr[i] == '.' )
-         buf += datestr[i];
-      i++;
-   }
-   //   if( buf == "//:::." && isdigit(datestr[ifirst]) && isdigit(datestr[n-1]) )
-   //   cout << "buf = x" << buf << "x" << endl;
-   //   i = 0;
-   //   while( !isdigit(datestr[i]) && i < n )
-   //      i++;
-   if( buf == "//:::." )
-   {
-      double fsec;
-      //      cout << "x" << datestr << "x" << endl;
-      if(sscanf(datestr,"%d/%d/%d:%d:%d:%lf",&month,&day,&year,&hour,&minute,&fsec)!=6 ||
-         !std::isfinite(fsec)) {
-         fail=1;
-         return;
-      }
-      //      cout << " mon " << month << " day " << day << " year " << year << endl;
-      //      cout << " hour " << hour<< " minute " << minute << " fsec = " << fsec << endl;
-      if( year < 1000 || year > 3000 )
-         fail = 2;
-      if( month < 1 || month > 12 )
-         fail = 3;
-      if( day < 1 || day > 31 )
-         fail = 4;
-      if( hour < 0 || hour > 24 )
-         fail = 5;
-      if( minute < 0 || minute > 60 )
-         fail = 6;
-      if( fsec < 0 )
-         fail = 8;
+  // MM/DD/YYYY:hh:mm:ss.fraction. Round once to the native UTC tick.
+  int fraction = 0;
+  fail = 1;
+  // Parsing the whole seconds as an integer would lose the sign of -0.125.
+  if (strchr(datestr, '-')) return;
+  if (sscanf(datestr, "%2d/%2d/%4d:%2d:%2d:%2d.%n", &month, &day, &year,
+             &hour, &minute, &second, &fraction) != 6 || !fraction)
+    return;
+  const char* digits = datestr + fraction;
+  const size_t count = strspn(digits, "0123456789");
+  if (!count || digits[count + strspn(digits + count, " \t\r\n")] != '\0')
+    return;
 
-      // SW4's reference UTC uses microseconds on every backend.
-      second = static_cast<int>(trunc(fsec));
-      msecond = static_cast<int>( round((fsec-second)*1000000));
-if( second < 0 || second > 60 )
-         fail = 7;
-      //      cout << " second = " << second << " msecond = " << msecond <<endl;
-   }
-   else
-      fail = 1;
+  const bool leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+  const int days[] = {0,31,leap ? 29 : 28,31,30,31,30,31,31,30,31,30,31};
+  if (year < 1000 || year > 3000) fail = 2;
+  else if (month < 1 || month > 12) fail = 3;
+  else if (day < 1 || day > days[month]) fail = 4;
+  else if (hour < 0 || hour > 23) fail = 5;
+  else if (minute < 0 || minute > 59) fail = 6;
+  else if (second < 0 || second > 60) fail = 7;
+  else fail = 0;
+  if (fail) return;
+
+  const size_t precision = 6;  // microseconds
+  msecond = 0;
+  for (size_t i = 0; i < precision; ++i)
+    msecond = 10*msecond + (i < count ? digits[i] - '0' : 0);
+  if (count > precision && digits[precision] >= '5') ++msecond;
+  if (msecond != 1000000) return;
+  // Rounding at the end of a second can change the civil date.
+  msecond = 0;
+  if (++second < 60) return;
+  // Do not silently skip a positive leap second when rounding 23:59:59.
+  // UTC insertion dates from tzdata leapseconds, through December 2016.
+  if (second == 60 && hour == 23 && minute == 59) {
+    static const int insertions[] = {
+      19720630, 19721231, 19731231, 19741231, 19751231, 19761231,
+      19771231, 19781231, 19791231, 19810630, 19820630, 19830630,
+      19850630, 19871231, 19891231, 19901231, 19920630, 19930630,
+      19940630, 19951231, 19970630, 19981231, 20051231, 20081231,
+      20120630, 20150630, 20161231};
+    for (int date : insertions)
+      if (date == year*10000 + month*100 + day) return;
+  }
+  second = 0;
+  if (++minute < 60) return;
+  minute = 0;
+  if (++hour < 24) return;
+  hour = 0;
+  if (++day <= days[month]) return;
+  day = 1;
+  if (++month <= 12) return;
+  month = 1;
+  ++year;
+  if (year > 3000) fail = 2;
 }
 
 //-----------------------------------------------------------------------
