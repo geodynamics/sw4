@@ -6,6 +6,7 @@ receivers; --compare-to replays per-component comparisons against another run.
 Not registered with pytest or CTest.
 """
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,49 @@ import subprocess
 import numpy as np
 from compare_waveforms import stations, compare
 from validation import check_solver_log
+
+
+# SHA-256 of the rendered deck, a NUL separator and the FP64 TwilightErr.txt.
+# Refresh only after checking both FP64 backends against the new fixture.
+FP32_BASELINES = {
+    'twilight-el-1':  '0ef556b9ce209386274ff53010f55832e60b24f322cdc7b1529a0c46fc18a76d',
+    'twilight-el-2':  '19b6d4a1f6c0de36d5d80fd93924a283c13e665499af7e2e7a8dc6ab9bc582ca',
+    'twilight-att-1': '68fe3e502b9aa679065d52b702ccf9e03dfc39bac72d7238038d9457fbb8955a',
+    'twilight-att-2': '96f0724758b1cb812dbe216237dbac0754d7e08fd3c7c067e2018130b9db1723',
+}
+
+
+def fp32_wavefield(output):
+    """Legacy logs without a width retain the strict reference comparison."""
+    markers = [line.strip() for line in output.splitlines()
+               if 'Wavefield scalar size' in line]
+    if not markers or markers == ['Wavefield scalar size: 8 bytes']:
+        return False
+    if markers != ['Wavefield scalar size: 4 bytes']:
+        raise ValueError('Ambiguous or unsupported wavefield scalar size')
+    return True
+
+
+def check_fp32_errors(name, deck, reference_path, errors, reference):
+    payload = (deck + '\0' + reference_path.read_text()).encode()
+    if hashlib.sha256(payload).hexdigest() != FP32_BASELINES[name]:
+        raise ValueError(f'Unverified FP64 baseline for {name}')
+    if errors.shape != reference.shape:
+        raise ValueError(f'Missing or extra manufactured fields for {name}')
+    # Keep the exact solution amplitude strict. Only peak and weighted L2
+    # errors have a discretization budget, independently for U and memory.
+    np.testing.assert_allclose(errors[:, 2], reference[:, 2], rtol=1e-5, atol=1e-10)
+    values, baseline = errors[:, :2], reference[:, :2]
+    if np.any(values < .9 * baseline) or np.any(values > 1.1 * baseline):
+        raise ValueError(f'{name} errors outside 90–110% of FP64: {values / baseline}')
+    return (values / baseline).tolist()
+
+
+def fp32_orders(kind, coarse, fine):
+    order = np.log2(coarse[:, :2] / fine[:, :2])
+    if not np.all(np.isfinite(order)) or np.any(order < 3.5):
+        raise ValueError(f'Insufficient FP32 convergence for {kind}: {order}')
+    return order.tolist()
 
 
 def physical(h=100, duration=.8, extra=False, width=1, attenuation=False,
@@ -116,6 +160,7 @@ def main():
     cases=fixtures(repo)
     if args.case and set(args.case)-cases.keys():parser.error('Unknown case')
     report={}
+    pending={}
     for name,text in cases.items():
         if args.case and name not in args.case:continue
         work=root/name;work.mkdir(exist_ok=False)
@@ -162,12 +207,32 @@ def main():
                 _,kind,level=name.split('-')
                 path=work/'output/TwilightErr.txt'
                 errors=twilight_errors(path)
-                reference=twilight_errors(repo/f'pytest/reference/curvimeshrefine/gausshill-{kind}-{level}/TwilightErr.txt')
-                np.testing.assert_allclose(errors,reference,rtol=1e-5,atol=1e-10)
+                refpath=repo/f'pytest/reference/curvimeshrefine/gausshill-{kind}-{level}/TwilightErr.txt'
+                reference=twilight_errors(refpath)
+                use_fp32=name in FP32_BASELINES and fp32_wavefield(output)
+                if use_fp32:
+                    record['fp32_error_ratios']=check_fp32_errors(name,text,refpath,errors,reference)
+                else:
+                    np.testing.assert_allclose(errors,reference,rtol=1e-5,atol=1e-10)
                 record['manufactured_errors']=errors.tolist()
                 if args.compare_to:
                     cpu=twilight_errors(args.compare_to/name/'output/TwilightErr.txt')
                     np.testing.assert_allclose(errors,cpu,rtol=2e-5,atol=1e-12)
+                # Do not publish either FP32 case as passed before checking
+                # convergence, even when the third level is not selected.
+                if use_fp32:
+                    first=f'twilight-{kind}-1'
+                    if level=='1':
+                        pending[first]=record
+                        continue
+                    if first not in pending:
+                        raise ValueError(f'{name} requires a matching FP32 {first} in this run')
+                    coarse=np.asarray(pending[first]['manufactured_errors'])
+                    record['fp32_order_1_to_2']=fp32_orders(kind,coarse,errors)
+                    report[first]=pending.pop(first)
+                    print('PASS:',first,report[first],flush=True)
+                elif level=='2' and f'twilight-{kind}-1' in pending:
+                    raise ValueError(f'Missing matching FP32 precision for {name}')
             else:
                 path=work/'output/receivers.h5'
                 record['waveforms']=compare(path,path,2e-5,1e-12,arrival_after=.5)
@@ -181,6 +246,8 @@ def main():
         report[name]=record
         (root/'comparison.json').write_text(json.dumps(report,indent=2)+'\n')
         print('PASS:',name,record,flush=True)
+    if pending:
+        raise ValueError(f'FP32 requires levels 1 and 2 together for {list(pending)}')
     for kind in ('el','att'):
         names=[f'twilight-{kind}-{level}' for level in (1,2,3)]
         if all(name in report for name in names):

@@ -130,6 +130,30 @@ compares every receiver component with `1e-12 + 2e-5 * reference_peak`; successf
 solves must satisfy the original residual criteria. It is not registered with
 pytest or CTest. Existing suites remain unchanged.
 
+For FP32 manufactured checks, select both resolutions of a family in the
+same invocation. For example, append these options to the usual driver command
+to evaluate the four cases together.
+
+```text
+--case twilight-el-1 --case twilight-el-2 --case twilight-att-1 --case twilight-att-2
+```
+
+Only a single explicit four-byte wavefield marker enables this rule. Absent
+or eight-byte markers retain the strict reference comparison. Duplicate,
+conflicting or unsupported widths are errors. The four hashes in
+`FP32_BASELINES` bind each generated input to its checked-in FP64
+`TwilightErr.txt`, verified against the CPU and CUDA controls.
+
+Each peak and volume-weighted L2 error must be 90–110% of its FP64 value,
+inclusive. Apply this separately to displacement and attenuation memory.
+The exact solution maximum retains the strict comparison. For each norm and
+field, log2(level 1 error / level 2 error) must be at least 3.5. The driver
+reports both passes only after checking the pair. An incomplete FP32 pair
+fails without launching an unrequested case. The per-field ratios and orders
+appear in comparison.json. Level 3, FP64, optional `--compare-to` checks and
+the existing three-level convergence check keep their original criteria.
+Run `python tests/backends/check_fp32_manufactured.py` for offline checks.
+
 The energy check uses the existing SW4 bound of `1e-10` relative change per
 timestep, strengthened to check both signs, and records cumulative drift
 separately. In the four-rank curved fixture, a pre-fix `48407f2a` run reproduces
