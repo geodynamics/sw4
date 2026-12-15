@@ -140,7 +140,7 @@ to evaluate the four cases together.
 
 Only a single explicit four-byte wavefield marker enables this rule. Absent
 or eight-byte markers retain the strict reference comparison. Duplicate,
-conflicting or unsupported widths are errors. The four hashes in
+conflicting or unsupported widths are errors. The six hashes in
 `FP32_BASELINES` bind each generated input to its checked-in FP64
 `TwilightErr.txt`, verified against the CPU and CUDA controls.
 
@@ -150,13 +150,89 @@ The exact solution maximum retains the strict comparison. For each norm and
 field, log2(level 1 error / level 2 error) must be at least 3.5. The driver
 reports both passes only after checking the pair. An incomplete FP32 pair
 fails without launching an unrequested case. The per-field ratios and orders
-appear in comparison.json. Level 3, FP64, optional `--compare-to` checks and
-the existing three-level convergence check keep their original criteria.
-Run `python tests/backends/check_fp32_manufactured.py` for offline checks.
+appear in `comparison.json`. FP64 retains both 3.5 order checks. Optional
+`--compare-to` comparisons remain independent of these limits.
 
-The energy check uses the existing SW4 bound of `1e-10` relative change per
-timestep, strengthened to check both signs, and records cumulative drift
-separately. In the four-rank curved fixture, a pre-fix `48407f2a` run reproduces
+### Paired FP32 checks
+
+For `twilight-el-3`, `twilight-att-3` and `energy` (the `energy-1.in` fixture),
+supply `--fp64-reference` pointing at the corresponding completed double
+work directory. Match the rendered deck, processor layout, backend and time
+steps. Both logs must identify the actual wavefield width. A legacy binary
+without the marker receives only the original strict checks and cannot
+qualify a paired run. Use the Unified precision builds that emit the marker.
+
+The two finest manufactured cases need full fields in both precisions.
+Use the same trusted build environment and completed CMake Ninja builds
+with `CMAKE_EXPORT_COMPILE_COMMANDS=ON`. The Linux link helper checks a
+stock relink against `bin/sw4` and wraps `EW::normOfDifference` only in
+a separate test executable. Restrict that executable to these fixtures.
+The wrapper writes native fields and exact solutions after the original
+norm evaluation, plus curved coordinates and Jacobians. Allow about
+1.3 GiB of extra space for both precisions. Example for CUDA with two ranks
+(run the driver commands inside a suitable allocation, using fresh paths)
+
+```bash
+t=tests/backends
+python "$t/link_twilight_observer.py" "$build64" "$PWD/observe64"
+python "$t/link_twilight_observer.py" "$build32" "$PWD/observe32"
+cases=(--backend CUDA --tasks 2 --case twilight-el-3 --case twilight-att-3)
+python "$t/curvilinear_refinement.py" "${cases[@]}" --sw4 ./observe64 --work-dir fields64
+python "$t/curvilinear_refinement.py" "${cases[@]}" --sw4 ./observe32 --work-dir fields32 --fp64-reference fields64
+python "$t/curvilinear_refinement.py" --backend CUDA --tasks 2 --case energy --sw4 "$build64/bin/sw4" --work-dir energy64
+python "$t/curvilinear_refinement.py" --backend CUDA --tasks 2 --case energy --sw4 "$build32/bin/sw4" --work-dir energy32 --fp64-reference energy64
+```
+
+For each field and norm let T2 and T3 be the checked-in FP64 errors at
+levels 2 and 3. Require both the native FP32 error and the FP32 error
+against the captured FP64 analytic solution to be at most T2/4. This
+targets at least fourfold improvement over the level-2 reference. Reserve
+T3 for discretization error, leaving T2/4 − T3 for the norm of the
+signed FP32 minus FP64 field. Taking the difference before computing
+its norm detects errors that cancel in a comparison of error magnitudes.
+When all levels run together, actual FP32 order from 2 to 3 must also
+be at least 2. The solution amplitude and FP64 errors retain strict checks.
+
+| Level 3 field | Peak gap limit | L2 gap limit | Peak error cap | L2 error cap |
+|---|---:|---:|---:|---:|
+| Elastic displacement | 8.74509555e-5 | 8.981776e-5 | 1.172986825e-4 | 1.19030595e-4 |
+| Attenuating displacement | 1.059694035e-4 | 1.48130606e-4 | 1.421263025e-4 | 1.9656881e-4 |
+| Attenuation memory | 9.37511665e-5 | 1.384151605e-4 | 1.256924475e-4 | 1.835991425e-4 |
+
+Peak is the largest absolute component in manufactured field units.
+L2 is the square root of the sum of squared components times FP64 cell
+volume (Cartesian h³ or curved Jacobian), in field units times length
+to the 3/2 power. Each grid contributes each owned index once. Reported
+ppm divide by the corresponding FP64 exact field norm at nominal t = 0.8.
+These scales apply only to these fixtures.
+
+### Curved energy over 100 seconds
+
+Each precision uses z = (E − E[2])/E[2], from the third sample onward.
+Let d = z32 − z64. Require finite histories, positive scored energies
+and the original FP64 absolute step bound of 1e-10. Limit each FP32
+absolute step and each absolute change in d over at most one second
+to 1e-8. This allows the few parts per billion seen even when only
+rounding the stored fields for measurement. Any increase in d over
+any interval above 1e-8 fails. Also reject net growth above 1e-8
+in z32 or d with positive endpoint changes and fitted slopes over
+three successive quarters of the run.
+
+Bound excess loss over **any** interval by one FP32 unit roundoff at
+unity (2⁻²⁴, about 5.96e-8), a fixture-specific allowance for small
+dissipation over 100 seconds. This is an accuracy budget, not a bound
+on accumulated rounding. Record signed net and quarterly excess,
+worst gain and loss and sustained loss even when within budget.
+A gradual 2e-8 loss can pass whereas a 2e-8 gain or a 7e-8 loss fails.
+A single step of either sign above 1e-8 fails. These checks cannot
+establish stability or acceptable damping at longer durations.
+
+Run `python tests/backends/check_fp32_manufactured.py` and
+`python tests/backends/check_paired_precision.py` for offline checks.
+
+### Historical FP64 energy evidence
+
+In the four-rank curved fixture, a pre-fix `48407f2a` run reproduces
 the corrected CPU energy history exactly: maximum timestep change `7.41e-11`,
 cumulative drift `7.80e-9` over 768 samples. The initial cumulative `1e-10`
 validation bound was inappropriate for this unchanged interface tolerance;

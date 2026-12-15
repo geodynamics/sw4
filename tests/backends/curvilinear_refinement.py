@@ -16,11 +16,14 @@ import subprocess
 import numpy as np
 from compare_waveforms import stations, compare
 from validation import check_solver_log
+from paired_precision import scalar_bytes, paired_run, signed_energy, compare_fields
 
 
 # SHA-256 of the rendered deck, a NUL separator and the FP64 TwilightErr.txt.
 # Refresh only after checking both FP64 backends against the new fixture.
 FP32_BASELINES = {
+    'twilight-el-3':  '558c7435db5fba3f9674045360284de1dad7df1aee70ed8c24c6bd7a35161fa3',
+    'twilight-att-3': '287f96a975ff808591d40628a41b462a66b40db987b46daaf3456fe46bd2ee2b',
     'twilight-el-1':  '0ef556b9ce209386274ff53010f55832e60b24f322cdc7b1529a0c46fc18a76d',
     'twilight-el-2':  '19b6d4a1f6c0de36d5d80fd93924a283c13e665499af7e2e7a8dc6ab9bc582ca',
     'twilight-att-1': '68fe3e502b9aa679065d52b702ccf9e03dfc39bac72d7238038d9457fbb8955a',
@@ -30,19 +33,17 @@ FP32_BASELINES = {
 
 def fp32_wavefield(output):
     """Legacy logs without a width retain the strict reference comparison."""
-    markers = [line.strip() for line in output.splitlines()
-               if 'Wavefield scalar size' in line]
-    if not markers or markers == ['Wavefield scalar size: 8 bytes']:
-        return False
-    if markers != ['Wavefield scalar size: 4 bytes']:
-        raise ValueError('Ambiguous or unsupported wavefield scalar size')
-    return True
+    return scalar_bytes(output) == 4
 
 
-def check_fp32_errors(name, deck, reference_path, errors, reference):
+def verify_baseline(name, deck, reference_path):
     payload = (deck + '\0' + reference_path.read_text()).encode()
     if hashlib.sha256(payload).hexdigest() != FP32_BASELINES[name]:
         raise ValueError(f'Unverified FP64 baseline for {name}')
+
+
+def check_fp32_errors(name, deck, reference_path, errors, reference):
+    verify_baseline(name, deck, reference_path)
     if errors.shape != reference.shape:
         raise ValueError(f'Missing or extra manufactured fields for {name}')
     # Keep the exact solution amplitude strict. Only peak and weighted L2
@@ -146,6 +147,8 @@ def main():
     parser.add_argument('--work-dir',type=Path,required=True)
     parser.add_argument('--case',action='append')
     parser.add_argument('--compare-to',type=Path)
+    parser.add_argument('--fp64-reference',type=Path,
+                        help='Matching double run root for FP32 energy and level-3 fields')
     args=parser.parse_args()
     if args.tasks<1 or args.nodes<1:parser.error('Positive tasks/nodes required')
     repo=Path(__file__).resolve().parents[2]
@@ -190,6 +193,12 @@ def main():
                 raise ValueError(f'Curvilinear simulation failed: {log}')
             check_solver_log(log)
             record=residuals(log,name=='energy')
+            paired = name in ('energy','twilight-el-3','twilight-att-3') and fp32_wavefield(output)
+            if paired:
+                if not args.fp64_reference:
+                    raise ValueError(f'{name} needs --fp64-reference for paired FP32 validation')
+                control=args.fp64_reference/name
+                n,ranks=paired_run(work,control,name,residuals)
             if name=='energy':
                 values=np.loadtxt(work/'output/energy.log')
                 if values.ndim!=1 or len(values)<500 or not np.all(np.isfinite(values)) or values[2]<=0:
@@ -199,7 +208,12 @@ def main():
                 # Check both signs and retain cumulative drift separately: the
                 # unchanged 1e-6 interface tolerance permits accumulated error.
                 step_change=float(np.max(np.abs(np.diff(values[2:])))/values[2])
-                if step_change>1e-10:
+                if paired:
+                    if (len(values)!=n or hashlib.sha256(text.encode()).hexdigest()!=
+                            '33d142f07d47047f4d9d5598b44a3315d4ee15ee905f431fa1f7b1f29353db4c'):
+                        raise ValueError('Unverified 100 s energy fixture')
+                    record['fp32_energy']=signed_energy(values,np.loadtxt(control/'output/energy.log'))
+                elif step_change>1e-10:
                     raise ValueError(f'Curved-grid energy change per step: {step_change}')
                 record.update(energy_steps=len(values),relative_energy_drift=drift,
                               max_relative_step_change=step_change)
@@ -209,8 +223,16 @@ def main():
                 errors=twilight_errors(path)
                 refpath=repo/f'pytest/reference/curvimeshrefine/gausshill-{kind}-{level}/TwilightErr.txt'
                 reference=twilight_errors(refpath)
-                use_fp32=name in FP32_BASELINES and fp32_wavefield(output)
-                if use_fp32:
+                use_fp32=level in ('1','2') and fp32_wavefield(output)
+                if paired:
+                    verify_baseline(name,text,refpath)
+                    second=f'twilight-{kind}-2'
+                    coarse=refpath.parent.parent/f'gausshill-{kind}-2'/refpath.name
+                    verify_baseline(second,cases[second],coarse)
+                    double=twilight_errors(control/'output/TwilightErr.txt')
+                    record['fp32_fields']=compare_fields(work,control,n,ranks,errors,double,
+                                                         twilight_errors(coarse),reference)
+                elif use_fp32:
                     record['fp32_error_ratios']=check_fp32_errors(name,text,refpath,errors,reference)
                 else:
                     np.testing.assert_allclose(errors,reference,rtol=1e-5,atol=1e-10)
@@ -253,11 +275,15 @@ def main():
         if all(name in report for name in names):
             errors=[np.asarray(report[name]['manufactured_errors'])[:,:2] for name in names]
             orders=[np.log2(a/b) for a,b in zip(errors,errors[1:])]
-            if any(np.any(order<3.5) for order in orders):
+            paired='fp32_fields' in report[names[2]]
+            if paired != ('fp32_error_ratios' in report[names[1]]):
+                raise ValueError(f'Inconsistent precision for {kind}')
+            if np.any(orders[0]<3.5) or np.any(orders[1]<(2 if paired else 3.5)):
                 raise ValueError(f'Insufficient spatial convergence for {kind}: {orders}')
             report[f'spatial-convergence-{kind}']={'orders':[order.tolist() for order in orders]}
             (root/'comparison.json').write_text(json.dumps(report,indent=2)+'\n')
-            print('PASS: fourth-order manufactured convergence',kind,orders,flush=True)
+            label='FP32 paired refinement' if paired else 'fourth-order manufactured convergence'
+            print('PASS:',label,kind,orders,flush=True)
 
 
 if __name__=='__main__':main()

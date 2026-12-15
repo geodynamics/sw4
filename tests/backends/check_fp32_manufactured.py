@@ -70,12 +70,17 @@ class Manufactured(unittest.TestCase):
             self.invoke('twilight-att-1')
 
     def test_invalid_width(self):
-        for other in ('16 bytes', '4 bytes extra', '8 bytes\n' + self.marker,
+        for other in ('16 bytes', '4 bytes extra', '4', '4.0 bytes', '04 bytes', '8 bytes\n' + self.marker,
                       '4 bytes\n' + self.marker):
             with self.assertRaises(ValueError):
                 driver.fp32_wavefield('Wavefield scalar size: ' + other)
 
-    def test_level_three_stays_strict(self):
+    def test_missing_level_three_control(self):
+        with self.assertRaisesRegex(ValueError, 'fp64-reference'):
+            self.invoke('twilight-el-3')
+
+    def test_level_three_fp64_stays_strict(self):
+        self.marker = 'Wavefield scalar size: 8 bytes'
         with self.assertRaises(AssertionError):
             self.invoke('twilight-att-3')
 
