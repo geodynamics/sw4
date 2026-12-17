@@ -79,3 +79,22 @@ to the normal runner. Include the matching FP64 fields in each finest
 case directory under fields/. Re-register the observed binary for the
 existing LOH1 and attenuation anchor checks if running the entire suite
 with that executable. The FP64 path still runs the original checks.
+
+## Other manufactured field checks
+
+The reviewed Level 2 matrix also checks flat-twi-3, gauss-twi-3,
+gauss-sg-mr-3, refine-el-1/2, refine-att-2, tw-att-2/3 and tw-topo-att-2/3
+with matched endpoint fields. For refine-att-2,
+tw-att-2 and tw-topo-att-2, require the same fourfold reduction relative
+to the preceding FP64 error. Use the verified pair or the reviewed
+archived preceding-level FP64 error.
+
+For the other seven fixtures, use the broader practical accuracy target
+of 0.01% of each field's exact peak or volume L2 as the maximum FP32–FP64
+gap. Apply the same absolute allowance to the baseline FP64 analytic error
+when scoring the FP32 field. Allow at most 10 ppm disagreement between
+the precisions' reference fields on that same scale. This budget stays
+finite where FP64 discretization error is very small. It applies to
+displacement and each configured attenuation field independently and
+requires matched coordinates, clocks and ownership. Existing pre-floor
+convergence checks still apply. The standard FP64 comparators are unchanged.
