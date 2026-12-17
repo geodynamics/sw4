@@ -241,6 +241,7 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
     num_fail=0
     num_skip=0
     matched = None
+    loh_consistency = None
     fp32_run = False
     if fp32_reference is not None:
         try:
@@ -321,6 +322,13 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                 matched_case = matched is not None and fp32_matched.applies(case_dir)
                 output = Path(case_dir, result_file)
                 before_run = fp32_matched.output_stamp(output) if matched_case else None
+                check_loh = matched is not None and result_file in (
+                    'hdf5.log', 'hdf5-sfile.log', 'hdf5-restart.log')
+                if check_loh:
+                    from loh1_consistency import Loh1Consistency, product_stamps
+                    if loh_consistency is None:
+                        loh_consistency = Loh1Consistency()
+                    loh_before = product_stamps()
                 sw4_stdout_file = open(case_dir + '.out', 'wt')
                 sw4_stderr_file = open(case_dir + '.err', 'wt')
 
@@ -419,6 +427,13 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                     sw4_stdout_file_tmp.close()
                     if success == True:
                         success = verify_hdf5.verify(pytest_dir, 1e-5, angles)
+                        if success and check_loh and angles is not None:
+                            try:
+                                loh_consistency.check(case_dir, Path(sw4_input_file), matched_log, loh_before)
+                            except (OSError, KeyError, ValueError, TypeError) as exc:
+                                print("Invalid FP32 LOH1 control: {}".format(exc))
+                                success = False
+                            fp32_run = True
                 elif result_file == 'hdf5-sfile.log' or result_file == 'hdf5-restart.log':
                     import verify_hdf5
                     success = True
@@ -430,7 +445,18 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                             break;
                     sw4_stdout_file_tmp.close()
                     if success == True:
-                        success = verify_hdf5.verify_sac_image(pytest_dir, 1e-5)
+                        try:
+                            fp32_loh = check_loh and fp32_matched.wavefield_width(
+                                matched_log.read_text(errors="replace")) == 4
+                            if fp32_loh:
+                                loh_consistency.check(case_dir, Path(sw4_input_file), matched_log, loh_before)
+                                fp32_run = True
+                            else:
+                                success = verify_hdf5.verify_sac_image(pytest_dir, 1e-5)
+                        except (OSError, KeyError, ValueError, TypeError) as exc:
+                            print("Invalid FP32 LOH1 consistency: {}".format(exc))
+                            success = False
+                            fp32_run = True
                 elif result_file == 'energy.log':
                     success = compare_energy(case_dir + sep + result_file, 1e-10, verbose)
                 elif fp32_config is not None and (test_dir, test_case) == level2_fp32.REFINE_CASE:

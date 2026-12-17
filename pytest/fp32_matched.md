@@ -30,3 +30,16 @@ are unchanged. All other cases continue through their existing comparisons.
 The explicit matched FP32 runner returns failure if any checked case fails.
 A missing or mismatched archived control causes failure. A new FP64 archive
 requires review before adding its hashes to the manifest.
+
+## LOH1 material conversion and restart
+
+Run the baseline HDF5, Sfile and restart phases in that order in the same
+FP32 invocation. The baseline must first pass the existing FP32 LOH1 checks.
+Sfile then requires identical receiver and image data and metadata relative
+to that baseline. Restart requires the same output as the continuous Sfile
+phase and confirmation that it read the fresh four-byte cycle-200 checkpoint.
+Where the Sfile and restart fixtures write a smaller SSI region, compare its
+entire history to the same physical subset of the baseline. The RAJA Sfile
+and restart fixtures do not write SSI. They must preserve the baseline SSI
+output unchanged. Generated wall-clock creation strings are excluded from
+identity comparisons.
