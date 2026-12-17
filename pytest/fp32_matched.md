@@ -1,0 +1,32 @@
+# Matched single-precision Level 2 checks
+
+Use the normal Level 2 runner with --fp32-reference DIRECTORY to enable the
+matched checks below. Put the reviewed FP64 solver stdout at GROUP/CASE.out
+and the solver result at GROUP/CASE/RESULT. Collect the split Developer CPU
+archives into this layout before use. The branch manifest records SHA-256
+hashes of the input deck, FP64 result, FP64 stdout and, for analytic cases,
+stored legacy result, in that order. The runner also checks reported precision,
+completion, time-step count, clock and MPI layout. Some Cartesian cases report
+rank and thread counts without MPI dimensions. GPU logs report device
+assignments. Use the backend and launch settings of the archived pair.
+
+| Cases | Checks with a four-byte wavefield |
+| --- | --- |
+| flat-twi, gauss-twi, gauss-sg-mr, gausshill-el, gausshill-att, refine-att-2nd, levels 1 and 2 | Both error norms for every field must be 90–110% of matched FP64. Preserve the exact-solution peak bound. Require order ≥3.5 on the resolved fourth-order fixtures. For gauss-twi and refine-att-2nd, use the matched order minus log2(1.10/0.90), the worst order change implied by the paired endpoint bounds. |
+| tw-att-1 and tw-topo-att-1 | Same paired norm and exact-solution peak checks for both fields. |
+| lamb-1/2/3 | Same paired endpoint error bounds and matched order allowance. Check relative L2 of each scalar error-norm history to 10%. Retain the stored final time and exact-solution peak bounds. |
+| 50 s energy-nomr-2nd-1 and energy-mr-4th-1 | Bound each normalized absolute step and every signed interval of excess over FP64 to 1e-8. Reject sustained positive growth. |
+| 100 s curved energy-1 | Apply the Unified signed energy limits. Bound absolute steps, excess gain and excess change over up to 1 s to 1e-8. Bound excess loss to 2^-24 and reject sustained positive growth. |
+
+Energy comparisons normalize each history by its own third sample. A supplied
+FP64 energy control must also meet the 1e-10 absolute normalized step bound.
+The two 50 s gates retain sensitivity to both growth and loss. The 10% analytic
+bounds apply to the enumerated pre-floor cases. Near the FP32 floor, ratios to
+some very small FP64 norms cease to diagnose accuracy.
+
+The reviewed archives come from the matched Perlmutter Developer CPU, RAJA
+CUDA and Unified CPU/CUDA Level 2 runs. The default runner and FP64 criteria
+are unchanged. All other cases continue through their existing comparisons.
+The explicit matched FP32 runner returns failure if any checked case fails.
+A missing or mismatched archived control causes failure. A new FP64 archive
+requires review before adding its hashes to the manifest.
