@@ -53,3 +53,29 @@ match, and convergence order can differ from the FP64 order by at most
 log2(1.10/0.90). The analytic peak must be zero at 2.5 s, after the compact
 P pulse has left the scored unstretched region. Apply these checks only to the
 pinned fixture decks. Retain the original FP64 checks.
+
+## Finest Gauss hill fields
+
+The explicit --fp32-reference mode applies the existing fourfold refinement
+gate to gausshill-el-3 and gausshill-att-3. It requires the same-configuration
+level-2 pair, the reviewed FP64 endpoint fields and fresh FP32 endpoint
+fields. Peak and volume L2 are measured on identical owned indices using
+the FP64 h³ or Jacobian weights. Native and common-reference FP32 errors
+must be at most one quarter of the preceding FP64 analytic error. The
+FP32–FP64 field gap must also fit that budget after subtracting the finest
+FP64 error. The attenuation case checks both displacement and memory.
+
+Build the solver normally and keep its original binary. Create a test-only
+observer binary with these commands from the repository root:
+
+    python pytest/link_fp32_fields.py BUILD_DIRECTORY observed/sw4
+    python pytest/link_fp32_fields.py OPTIMIZE_DIRECTORY observed/sw4 --make-log BUILD_LOG
+
+Use the first command for Ninja with compile commands enabled, or the
+second with the complete Make compilation and link log. The linker checks
+that an unmodified relink reproduces the source executable before inserting
+the observer. Pass -d observed and the reviewed --fp32-reference directory
+to the normal runner. Include the matching FP64 fields in each finest
+case directory under fields/. Re-register the observed binary for the
+existing LOH1 and attenuation anchor checks if running the entire suite
+with that executable. The FP64 path still runs the original checks.

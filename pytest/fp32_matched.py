@@ -12,6 +12,7 @@ ORDER_MATCHED = {"gauss-twi", "refine-att-2nd"} | TRANSIENT
 ORDER_ALLOWANCE = math.log2(1.10 / 0.90)
 ENERGY = {"energy-nomr-2nd-1", "energy-mr-4th-1", "energy-1"}
 STEP_LIMIT = 1e-8
+GAUSS_FINE = {"gausshill-el-3", "gausshill-att-3"}
 
 
 def applies(case):
@@ -19,7 +20,7 @@ def applies(case):
     return (
         (family in ORDER_FOUR | ORDER_MATCHED and level in ("1", "2"))
         or case in {"tw-att-1", "tw-topo-att-1", "lamb-3", "pointsource-sg-3"}
-        or case in ENERGY
+        or case in ENERGY | GAUSS_FINE
     )
 
 
@@ -179,7 +180,7 @@ class MatchedFP32:
         self.anchors = json.loads(Path(__file__).with_name("fp32_matched_anchors.json").read_text())
         self.previous = {}
 
-    def compare(self, case, deck, fixed, current, log, legacy):
+    def compare(self, case, deck, fixed, current, log, legacy, fields=None):
         family, level = case.rsplit("-", 1)
         rel = Path(deck.parent.name) / case
         ref_file = self.archive / rel / current.name
@@ -215,6 +216,13 @@ class MatchedFP32:
                 if not fixed_signal(measured[2], expected[2]):
                     raise ValueError("Exact-solution peak failed its original or matched bound")
             pair = actual, baseline
+        if case in GAUSS_FINE:
+            if self.previous.get(family, (None,))[0] != 2 or fields is None:
+                raise ValueError("Gauss hill requires its verified level-2 pair and native endpoint capture")
+            import fp32_curved_fields
+            fp32_curved_fields.compare(case, fields, ref_file.parent / "fields", identity[2],
+                                       layout, clock, *pair, self.previous[family][1][1])
+            return
         error_pair(*pair)
         if level != "1" and self.previous.get(family, (None,))[0] != int(level) - 1:
             raise ValueError("No preceding mesh level passed the matched check")
