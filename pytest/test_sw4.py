@@ -362,7 +362,7 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                 before_run = fp32_matched.output_stamp(output) if matched_case else None
                 field_directory = None
                 solver_options = {}
-                if matched_case and case_dir in fp32_matched.GAUSS_FINE:
+                if matched_case and case_dir in fp32_matched.FIELD_CASES:
                     field_directory = Path(mkdtemp(prefix=case_dir + "-fields-", dir=os.getcwd())).resolve()
                     solver_options["env"] = dict(os.environ, SW4_FP32_CURVED_FIELDS=str(field_directory))
                 check_loh = matched is not None and result_file in (

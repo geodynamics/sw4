@@ -12,7 +12,7 @@ ORDER_MATCHED = {"gauss-twi", "refine-att-2nd"} | TRANSIENT
 ORDER_ALLOWANCE = math.log2(1.10 / 0.90)
 ENERGY = {"energy-nomr-2nd-1", "energy-mr-4th-1", "energy-1"}
 STEP_LIMIT = 1e-8
-GAUSS_FINE = {"gausshill-el-3", "gausshill-att-3"}
+FIELD_CASES = {"flat-twi-3", "gauss-sg-mr-3", "gauss-twi-3", "gausshill-att-3", "gausshill-el-3", "refine-att-2", "refine-el-1", "refine-el-2", "tw-att-2", "tw-att-3", "tw-topo-att-2", "tw-topo-att-3"}
 
 
 def applies(case):
@@ -20,7 +20,7 @@ def applies(case):
     return (
         (family in ORDER_FOUR | ORDER_MATCHED and level in ("1", "2"))
         or case in {"tw-att-1", "tw-topo-att-1", "lamb-3", "pointsource-sg-3"}
-        or case in ENERGY | GAUSS_FINE
+        or case in ENERGY | FIELD_CASES
     )
 
 
@@ -204,7 +204,7 @@ class MatchedFP32:
             pair = transient_histories(series(current, 4), series(ref_file, 4),
                                        series(fixed, 4)[-1], family == "pointsource-sg")
         else:
-            dual = family in {"refine-att-2nd", "gausshill-att", "tw-att", "tw-topo-att"}
+            dual = family in {"refine-att", "refine-att-2nd", "gausshill-att", "tw-att", "tw-topo-att"}
             t, actual = analytic_rows(current, dual)
             t64, baseline = analytic_rows(ref_file, dual)
             _, stored = analytic_rows(fixed, dual)
@@ -216,12 +216,15 @@ class MatchedFP32:
                 if not fixed_signal(measured[2], expected[2]):
                     raise ValueError("Exact-solution peak failed its original or matched bound")
             pair = actual, baseline
-        if case in GAUSS_FINE:
-            if self.previous.get(family, (None,))[0] != 2 or fields is None:
-                raise ValueError("Gauss hill requires its verified level-2 pair and native endpoint capture")
+        if case in FIELD_CASES:
+            if fields is None:
+                raise ValueError("The manufactured check requires a native endpoint capture")
             import fp32_curved_fields
-            fp32_curved_fields.compare(case, fields, ref_file.parent / "fields", identity[2],
-                                       layout, clock, *pair, self.previous[family][1][1])
+            prior_level, prior_pair = self.previous.get(family, (None, None))
+            coarse = prior_pair[1] if prior_level == int(level) - 1 else None
+            fp32_curved_fields.compare(case, deck, fields, ref_file.parent / "fields", identity[2],
+                                       layout, clock, *pair, coarse)
+            self.previous[family] = int(level), pair
             return
         error_pair(*pair)
         if level != "1" and self.previous.get(family, (None,))[0] != int(level) - 1:
