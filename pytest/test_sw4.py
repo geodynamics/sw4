@@ -5,6 +5,7 @@
 
 import os, sys, argparse, subprocess
 from pathlib import Path
+from tempfile import mkdtemp
 
 import fp32_matched
 
@@ -322,6 +323,11 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                 matched_case = matched is not None and fp32_matched.applies(case_dir)
                 output = Path(case_dir, result_file)
                 before_run = fp32_matched.output_stamp(output) if matched_case else None
+                field_directory = None
+                solver_options = {}
+                if matched_case and case_dir in fp32_matched.GAUSS_FINE:
+                    field_directory = Path(mkdtemp(prefix=case_dir + "-fields-", dir=os.getcwd())).resolve()
+                    solver_options["env"] = dict(os.environ, SW4_FP32_CURVED_FIELDS=str(field_directory))
                 check_loh = matched is not None and result_file in (
                     'hdf5.log', 'hdf5-sfile.log', 'hdf5-restart.log')
                 if check_loh:
@@ -345,7 +351,8 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                 status = subprocess.run(
                     run_cmd,
                     stdout=sw4_stdout_file,
-                    stderr=sw4_stderr_file
+                    stderr=sw4_stderr_file,
+                    **solver_options
                 )
 
                 sw4_stdout_file.close()
@@ -403,6 +410,7 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                             case_dir, Path(sw4_input_file), Path(ref_result), output, matched_log,
                             lambda anchor, line: compare_one_line(
                                 ref_result, anchor, 1e-5, 1e-10, line, verbose),
+                            fields=field_directory,
                         )
                         success = True
                     except (OSError, ValueError, ArithmeticError) as exc:
