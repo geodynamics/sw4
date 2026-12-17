@@ -4,6 +4,9 @@
 # -h: help, -v: verbose mode -l testing level, -m mpi-tasks, -d sw4-exe-dir -t omp-threads
 
 import os, sys, argparse, subprocess
+from pathlib import Path
+
+import fp32_matched
 
 #----(Currently not used)--------------------------------------------
 def run_checks(checks):
@@ -223,7 +226,7 @@ def guess_mpi_cmd(mpi_tasks, omp_threads, cpu_allocation, verbose):
     return mpirun_cmd
 
 #------------------------------------------------
-def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mpi_tasks=0, omp_threads=0, cpu_allocation="", verbose=False, usehdf5=False):
+def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mpi_tasks=0, omp_threads=0, cpu_allocation="", verbose=False, usehdf5=False, fp32_reference=None):
 
     assert sys.version_info >= (3,5) # named tuples in Python version >=3.3
 
@@ -274,6 +277,14 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
 
     num_test=0
     num_skip=0
+    matched = None
+    fp32_run = False
+    if fp32_reference is not None:
+        try:
+            matched = fp32_matched.MatchedFP32(fp32_reference)
+        except (OSError, ValueError) as exc:
+            print("ERROR: invalid FP64 archive: {}".format(exc))
+            return False
     num_pass=0
     num_fail=0
 
@@ -339,6 +350,9 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                     sw4_input_file
                 ]
 
+                matched_case = matched is not None and fp32_matched.applies(case_dir)
+                output = Path(case_dir, result_file)
+                before_run = fp32_matched.output_stamp(output) if matched_case else None
                 sw4_stdout_file = open(case_dir + '.out', 'wt')
                 sw4_stderr_file = open(case_dir + '.err', 'wt')
 
@@ -379,7 +393,33 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                 #print('Test #', num_test, 'output dirs: local case_dir =', case_dir, 'ref_result =', ref_result)
 
 
-                if result_file == 'hdf5.log':
+                fp32_case = False
+                matched_log = Path(case_dir + '.out')
+                if matched_case:
+                    try:
+                        fp32_case = fp32_matched.wavefield_width(
+                            matched_log.read_text(errors="replace")) == 4
+                        fp32_run = fp32_run or fp32_case
+                    except (OSError, ValueError) as exc:
+                        print('Invalid FP32 comparison: {}'.format(exc))
+                        print('Test #', num_test, 'Input file:', test_case, 'FAILED')
+                        num_fail += 1
+                        fp32_run = True
+                        continue
+                if fp32_case:
+                    try:
+                        if fp32_matched.output_stamp(output) == before_run:
+                            raise ValueError("Missing or stale solver output: {}".format(output))
+                        matched.compare(
+                            case_dir, Path(sw4_input_file), Path(ref_result), output, matched_log,
+                            lambda anchor, line: compare_one_line(
+                                ref_result, anchor, 1e-5, 1e-10, line, verbose),
+                        )
+                        success = True
+                    except (OSError, ValueError, ArithmeticError) as exc:
+                        print('Invalid FP32 comparison: {}'.format(exc))
+                        success = False
+                elif result_file == 'hdf5.log':
                     import verify_hdf5
                     success = True
                     sw4_stdout_file_tmp = open(case_dir + '.out', 'r')
@@ -426,8 +466,8 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
 
     # end for all cases in the test_dir
     print('Out of', num_test, 'tests,', num_fail, 'failed,', num_pass, 'passed, and', num_skip, 'skipped')
-    # normal termination
-    return True
+    # Preserve the legacy status contract outside the matched FP32 run.
+    return num_fail == 0 if fp32_run else True
     
 #------------------------------------------------
 if __name__ == "__main__":
@@ -450,6 +490,8 @@ if __name__ == "__main__":
     parser.add_argument("-p", "--pytest_dir", help="full path to the directory of pytest (/path/sw4/pytest)", default="none")
     parser.add_argument("-u", "--usehdf5", type=int, choices=[0, 1, 2, 3, 4], help="run HDF5 tests with, 0 no HDF5, 1 first HDF5 case, 2 second case,..., 4 all cases")
     parser.add_argument("-A","--cpu_allocation", help="name of cpu bank/allocation",default="")
+    parser.add_argument("--fp32-reference", metavar="DIRECTORY",
+                        help="Use reviewed, matched FP64 outputs for selected FP32 checks")
     args = parser.parse_args()
 
     if args.usehdf5 == 0:
@@ -485,6 +527,6 @@ if __name__ == "__main__":
         #print("cpu_allocation specified=", args.cpu_allocation)
         cpu_allocation=args.cpu_allocation
 
-    if not main_test(sw4_exe_dir, pytest_dir, testing_level, mpi_tasks, omp_threads, cpu_allocation, verbose, usehdf5):
+    if not main_test(sw4_exe_dir, pytest_dir, testing_level, mpi_tasks, omp_threads, cpu_allocation, verbose, usehdf5, fp32_reference=args.fp32_reference):
         print("test_sw4 was unsuccessful")
         sys.exit(-1)
