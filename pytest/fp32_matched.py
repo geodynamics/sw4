@@ -7,7 +7,8 @@ from pathlib import Path
 import re
 
 ORDER_FOUR = {"flat-twi", "gauss-sg-mr", "gausshill-el", "gausshill-att"}
-ORDER_MATCHED = {"gauss-twi", "refine-att-2nd", "lamb"}
+TRANSIENT = {"lamb", "pointsource-sg"}
+ORDER_MATCHED = {"gauss-twi", "refine-att-2nd"} | TRANSIENT
 ORDER_ALLOWANCE = math.log2(1.10 / 0.90)
 ENERGY = {"energy-nomr-2nd-1", "energy-mr-4th-1", "energy-1"}
 STEP_LIMIT = 1e-8
@@ -17,7 +18,7 @@ def applies(case):
     family, level = case.rsplit("-", 1)
     return (
         (family in ORDER_FOUR | ORDER_MATCHED and level in ("1", "2"))
-        or case in {"tw-att-1", "tw-topo-att-1", "lamb-3"}
+        or case in {"tw-att-1", "tw-topo-att-1", "lamb-3", "pointsource-sg-3"}
         or case in ENERGY
     )
 
@@ -112,21 +113,23 @@ def keep_order(family, previous, current):
                 raise ValueError("Convergence order {:.6g} below {:.6g}".format(order, minimum))
 
 
-def lamb_histories(actual, baseline, fixed):
+def transient_histories(actual, baseline, fixed, require_zero_tail=False):
     if len(actual) != len(baseline) or len(actual) < 2:
-        raise ValueError("Unpaired Lamb histories")
+        raise ValueError("Unpaired transient histories")
     interval = min(b[0] - a[0] for data in (actual, baseline) for a, b in zip(data, data[1:]))
     if interval <= 0 or any(abs(a[0] - b[0]) >= interval / 2 for a, b in zip(actual, baseline)):
-        raise ValueError("Misaligned Lamb time samples")
+        raise ValueError("Misaligned transient time samples")
     if any(min(row[1:]) < 0 for data in (actual, baseline) for row in data):
-        raise ValueError("Negative Lamb error or amplitude")
+        raise ValueError("Negative transient error or amplitude")
     for j in (1, 2):
         reference = math.sqrt(math.fsum(row[j] ** 2 for row in baseline))
         difference = math.sqrt(math.fsum((a[j] - b[j]) ** 2 for a, b in zip(actual, baseline)))
         if reference <= 0 or difference > 0.1 * reference:
-            raise ValueError("Lamb error-norm history differs from FP64 by more than 10%")
+            raise ValueError("Transient error-norm history differs from FP64 by more than 10%")
     if not all(fixed_signal(actual[-1][j], fixed[j]) for j in (0, 3)):
-        raise ValueError("Lamb endpoint clock or exact-solution peak failed the original bound")
+        raise ValueError("Transient endpoint clock or exact-solution peak failed the original bound")
+    if require_zero_tail and actual[-1][3] != 0:
+        raise ValueError("Isotropic C6 exact displacement must be zero at the final fixture time")
     return [actual[-1][1:]], [baseline[-1][1:]]
 
 
@@ -196,9 +199,9 @@ class MatchedFP32:
             return
         if not legacy(ref_file, -1) or (rel.parent.name == "attenuation" and not legacy(ref_file, -3)):
             raise ValueError("Archived FP64 norms fail the unchanged comparison")
-        if family == "lamb":
-            pair = lamb_histories(series(current, 4), series(ref_file, 4),
-                                  series(fixed, 4)[-1])
+        if family in TRANSIENT:
+            pair = transient_histories(series(current, 4), series(ref_file, 4),
+                                       series(fixed, 4)[-1], family == "pointsource-sg")
         else:
             dual = family in {"refine-att-2nd", "gausshill-att", "tw-att", "tw-topo-att"}
             t, actual = analytic_rows(current, dual)

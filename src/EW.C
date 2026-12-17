@@ -2930,6 +2930,30 @@ float_sw4 EW::Gaussian_x_T_Integral(float_sw4 t, float_sw4 R, float_sw4 f, float
   return temp;
 }
 
+#if defined(SW4_SINGLE_PRECISION)
+static inline void isotropic_c6_reference(
+    double x, double y, double z, double time, double cp, double rho,
+    double moment, float_sw4* u)
+{
+   // The shear and near-field contributions cancel for equal diagonal moments.
+   const double r = sqrt(x*x + y*y + z*z);
+   const double tau = time - r/cp;
+   if (tau <= 0 || tau >= 1)
+   {
+      u[0] = u[1] = u[2] = 0;
+      return;
+   }
+   const double a = tau*(1-tau);
+   const double b = 51480*pow(a, 6);
+   const double cp2 = cp*cp;
+   const double radial = moment * b *
+      (a/(cp2*r*r*r) + 7*(1-2*tau)/(cp2*cp*r*r)) / (4*M_PI*rho);
+   u[0] = radial*x;
+   u[1] = radial*y;
+   u[2] = radial*z;
+}
+#endif
+
 //-----------------------------------------------------------------------
 //void EW::get_exact_point_source( Sarray& u, float_sw4 t, int g, Source& source )
 void EW::get_exact_point_source( float_sw4* up, float_sw4 t, int g, Source& source, int* wind )
@@ -2969,6 +2993,9 @@ void EW::get_exact_point_source( float_sw4* up, float_sw4 t, int g, Source& sour
       time = time*fr;
    }
    bool ismomentsource = source.isMomentSource();
+#if defined(SW4_SINGLE_PRECISION)
+  const double exact_time = double(t) - source.getOffset();
+#endif
    float_sw4 fx, fy, fz;
    float_sw4 mxx, myy, mzz, mxy, mxz, myz, m0;
 
@@ -3032,6 +3059,20 @@ void EW::get_exact_point_source( float_sw4* up, float_sw4 t, int g, Source& sour
 	       y = (j-1)*h;
 	       z = (k-1)*h + m_zmin[g];
 	    }
+#if defined(SW4_SINGLE_PRECISION)
+	    // Retain SW4's native C6 time convention for unit frequency.
+	    if (ismomentsource && tD == iC6SmoothBump && fr == 1 &&
+	        mxx == myy && mxx == mzz && mxy == 0 && mxz == 0 && myz == 0)
+	    {
+	       const float_sw4 r = sqrt((x-x0)*(x-x0) + (y-y0)*(y-y0) + (z-z0)*(z-z0));
+	       if (r < eps)
+	          up[3*ind] = up[3*ind+1] = up[3*ind+2] = 0;
+	       else
+	          isotropic_c6_reference(double(x)-x0, double(y)-y0, double(z)-z0,
+	                                 exact_time, alpha, rho, double(m0)*mxx, up+3*ind);
+	       continue;
+	    }
+#endif
 	    if( !ismomentsource )
 	    {
 	       float_sw4 R = sqrt( (x - x0)*(x - x0) + (y - y0)*(y - y0) + (z - z0)*(z - z0) );
