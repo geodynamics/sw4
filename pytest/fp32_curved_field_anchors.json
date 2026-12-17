@@ -1,4 +1,106 @@
 {
+  "flat-twi-3": {
+    "3049dedc08eec60e3492adfe652ed9e7a9e26ee49356fec8438adc8b816c0a2f": {
+      "grid_dimensions": [
+        [
+          121,
+          121,
+          121
+        ]
+      ],
+      "sha256": {
+        "1-0-0.bin": "f8b50e8ab2fa6595e054f5c11d2d8a2243aa4e1124005a4f799704538d12a4a4",
+        "1-0-1.bin": "9cb1916ac1afcc4f4eafef70bf3a477f301e7a2556a233964970ce45a63a1a11",
+        "1-0-2.bin": "876cfe62b18b72935ee044f34073d9e7e6d75f779cf510898c1eedc638601662",
+        "1-0-3.bin": "48ff3bb6b21443944be01530864e27fcf3b04491118b1e6ab6e65b6d52f84cee",
+        "1-0-4.bin": "63dd9de587db34d4f7490ca61747d99de001df58740778038c4810c9e4fc2918",
+        "1-0-5.bin": "71a4a4a9080ec494b001eff20812f43c93c968dd850fb1726fd91afee7cf22b6",
+        "1-0-6.bin": "8eb74c3edf0cb822e66dd640e331259703bc0b8b7d04eaa325bc75657aba0797",
+        "1-0-7.bin": "1d51abecc7a93a202b93b652bc647054d47a0420c4a54af510871f4ec7dd5849"
+      }
+    }
+  },
+  "gauss-sg-mr-3": {
+    "961722038dce6921b79cdf122bc7092cf339f5c45b58a5838af533e64e8cf559": {
+      "grid_dimensions": [
+        [
+          121,
+          121,
+          73
+        ],
+        [
+          121,
+          121,
+          45
+        ],
+        [
+          241,
+          241,
+          60
+        ]
+      ],
+      "sha256": {
+        "1-0-0.bin": "48cdca83ad5c0dcc652d3eee7ad2c99742faebaf055c98c883a6ef5620f7ec64",
+        "1-0-1.bin": "0b7f1ac7aa8f12a1c3b6b47c06d8eb5b5424b73f6b65d8c13ff60c66ab798933",
+        "1-0-2.bin": "e3b10d4c382ff78194d48bcf13cb538b1afe9ea0d9b7cd0e2e0c806e901d4a09",
+        "1-0-3.bin": "ab14e1320706d8491d383fa7f60cc6808929deadc17f4b5e7ae442e5c65f42f3",
+        "1-0-4.bin": "8fe9d5ce9863d17f8492c39da9239d31d9dbd4caf720b49b31200b482d7adac9",
+        "1-0-5.bin": "c493706c3ab50995fe62c7d8eecce6bf80263b709c9c5e6d36aa730540fb2412",
+        "1-0-6.bin": "3e61974666d3d71511a5ed04b39c1c953b6b60c6ff4ebb258f93c99b3236aef9",
+        "1-0-7.bin": "33d2cc66cb714f13d5418a9c85fa2a4f6ec237a6259eaeb67dbeb0f0955872d2",
+        "1-1-0.bin": "18101b6971248f7d19dc1205cc94ac47aa7841d5ef1c8797f3061e46ad3de760",
+        "1-1-1.bin": "84f57e009c826a45f4361f2f96309db7fcc97ee16b836ee39f5b9510b94a0b01",
+        "1-1-2.bin": "6e7475e23ac0e8f30a58226f2f14a0be42e7e12a5fa458ec50abb0a63f91a46f",
+        "1-1-3.bin": "83d376d3a81ad291e9a95efa6b548a02f4ef49c43fb4782a3af23465cf5076da",
+        "1-1-4.bin": "5fe055d417ff3bad30253e17e96c5d1699dea19da57392ccb650761765f19247",
+        "1-1-5.bin": "7d733d0b77bb75c2e8527fac152f71cfe9f8b1c53a954ca6273c72aad2b94372",
+        "1-1-6.bin": "2f2452e7f7d535f6592fa3da1f5257f96b7a36cb247e0bcbef31377b13803731",
+        "1-1-7.bin": "4fa0c3afe59f79a002efbf5a6ce62e10b1d1f98e62b0a19f828dcf04f5b2cb58",
+        "1-2-0.bin": "431768970bb0872fc21956c483ba3fa6e83491d01c039982b43016acfe3ec4e9",
+        "1-2-1.bin": "f04840e911ef0bb9b81517536499a23301beb92888f5a45d5d6216563d3bfe27",
+        "1-2-2.bin": "a9a654e0422d1323607e119511e2eb312737cb0ac1a6a47287c0ba774d86011a",
+        "1-2-3.bin": "2e2351007e3a7743864c73968d679ba55693bd39b880318ea4587ccd7b4f57aa",
+        "1-2-4.bin": "33574384293281e549e663a028e101a0b9d4a0fc16b0910071bd8f9269a82b85",
+        "1-2-5.bin": "fdb1059adf366fd775f81264c67d2bdf3493944f643b574815285f22f708100e",
+        "1-2-6.bin": "cfc0a28ccbba3c92846709a3fd9804650888d2409bb1d77c5ba5716db50a19b0",
+        "1-2-7.bin": "52386b22478562534c4253d90ea1324c039a59fc15e4da1708a26b8b4ca95bd6"
+      }
+    }
+  },
+  "gauss-twi-3": {
+    "9d0dadda38b6d6321e9e4ff5cd2a560dec76cd6c08da8b7d2db5feb67f500526": {
+      "grid_dimensions": [
+        [
+          121,
+          121,
+          91
+        ],
+        [
+          121,
+          121,
+          34
+        ]
+      ],
+      "sha256": {
+        "1-0-0.bin": "73031d3a557602bc292aa476fc869441baaa340c9297b9f6b68db8b19a1bbffc",
+        "1-0-1.bin": "cc7d9cf475949a3787fc74c4dce036a9a19a3dea2695cad882ef5e9e5a4606eb",
+        "1-0-2.bin": "00ae62ded1b4eb3dbb5967f112b208ff3c11f5af38f2c0a3061316254b3b8215",
+        "1-0-3.bin": "a13f3d253ea6b4aeb5942f5b87799beb17d6c7e1c24c4e9397735eddb322ca30",
+        "1-0-4.bin": "8366ab38218003daf503eb9a397d50602b7615194aa2204a7b79de1bc9a4981e",
+        "1-0-5.bin": "f650dc0f90ebb3fe08c07469aafce3c9772a4f3fbd6709b470bd9058e6c91628",
+        "1-0-6.bin": "94bb3b92a8b5b7a987d86defe466d104cc5b460ebb26ebf1fb2f78f44e0dfe5a",
+        "1-0-7.bin": "851a4a8da6bf827926858e36900ccc09c5f1eda8c152ce94b31a1473f6e0cec1",
+        "1-1-0.bin": "522535fe31f6a362eaa6bc5dc1b43943b2ec646bd7b4b291c2e05e6eccc7cc05",
+        "1-1-1.bin": "02b2f0a1587300006876b7fd8c3d4115083b967213acaaf604d01205d9e75888",
+        "1-1-2.bin": "098e8b0c38deadb7d9b2cb9c51cad25e2536f6dc8117e7741d6ef0e80c102344",
+        "1-1-3.bin": "17c5bd39deac7f7baa084bdfee3a563c50fbe24611b5f1055475b5c70d37c78d",
+        "1-1-4.bin": "e8709cd1d9dfe110769f5daf11abbca0475a0eab7df4370e69001f83cbe3be34",
+        "1-1-5.bin": "e5b03ef65e3bb9ccf15e368738d63954fc6432d3d8341b1add51c8866d615ab6",
+        "1-1-6.bin": "7df16aef6623faa88d4f4fc82008ec0b687046f1759fc77b2a5ac1547f1d3da0",
+        "1-1-7.bin": "01e7414d305c1556b8177d0b76832c158b3c5282788304b5b9bd2f1ec6fd22fa"
+      }
+    }
+  },
   "gausshill-att-3": {
     "5065143cea5f813597f1887102239b9befa7df7f86dbfa7b1da52e22c6a510ba": {
       "grid_dimensions": [
@@ -114,6 +216,312 @@
         "1-2-5.bin": "bb9b7f2e26219201502dd0d3140e893b06addab8db63f17723d581aa25dd82bf",
         "1-2-6.bin": "e604e0517d544b53e228eaef2d98ab579a9fb20759420d9fcdab27865387bce2",
         "1-2-7.bin": "7210e0fad045a4c257eab2891683ea65d951c10dff570703fea67f4eb897fe4c"
+      }
+    }
+  },
+  "refine-att-2": {
+    "ae27a61dbefb027d0d08b8909a08bb4e7a4aed47e11a713a0db2e6db27bd8f72": {
+      "coarse": {
+        "case": "refine-att-1",
+        "sha256": "5c945bc9e6e6588357b064cda0e0521d751225a13ef47b221df3548d3540cfa0"
+      },
+      "grid_dimensions": [
+        [
+          101,
+          101,
+          61
+        ],
+        [
+          201,
+          201,
+          81
+        ]
+      ],
+      "sha256": {
+        "1-0-0.bin": "377111972bdc7519cf07aee3bcb06be24d04b647ad12c2446bec0948d55d7962",
+        "1-0-1.bin": "727aa79c26c9b04e1b223ba8d2d34bb78f9f2c312a18a1635de8ac606a147cf2",
+        "1-0-2.bin": "a4f093aab3e10bbe9838e4fcdfcdcd399949efe0182b0a1232999041a9a3d694",
+        "1-0-3.bin": "1fd95e9f8b0b6348d8f08fec259ff672e61f117b55f3afa5a7206056ba7002bb",
+        "1-0-4.bin": "ae4c05e5a9c075a0044c9747659246e18ee7452f153a84ec9f042574d2ee64e9",
+        "1-0-5.bin": "c7c92cd13db0a167d190b9331d84a475104a0cd432f6971928056c0cdde0eea5",
+        "1-0-6.bin": "89922ba852e86ec13000c31298aa8b7a01846c9dcacb25a5d0312bea15fcac5b",
+        "1-0-7.bin": "87445f23d93f4931886429b27ad26450a9b4ecca9a7a28cfaf7641250073cd15",
+        "1-1-0.bin": "3a71f8b358f5e1b3da716e9295745956b952afbf4f17a6cf68ee99d5aa3ff7b9",
+        "1-1-1.bin": "2744751b43a7cdf82563acc207a3935f95ed8907fb01361f24b6026e61edae07",
+        "1-1-2.bin": "e31a2f4278f1bbebc4888c581fb69ccc03747500e34803040fde1b759de59a4d",
+        "1-1-3.bin": "d4e4c550e8a160fddf9535caf060dfdfe9df6e6fe6e48c0372a6f1e049046fe6",
+        "1-1-4.bin": "fbca5af01bfb4f6fe767c0f24307d32306fbd9124a566a84af82dfc1be15de56",
+        "1-1-5.bin": "8f4ffd136f3fba5b588032fa10205576550fe6737b7e986f2b077a000f11bade",
+        "1-1-6.bin": "c94c7c5da708e3d70e27740ca64bd54192f06104d48026242f4fae624ab0c4a6",
+        "1-1-7.bin": "32c97158bbf1b94e28d1b8878f4a21856885793f58cf80f263cee045f19582c3",
+        "2-0-0.bin": "5398389cb091d930223b91840eac9dab21ed7b1f8f47d5922b884886f9d7d84b",
+        "2-0-1.bin": "401618a96812d3875ed4b5e4962e109acae64487d0fab9fd504263785909ba82",
+        "2-0-2.bin": "65d29301eadc41323734ddb3c597b0ef92ccfbf23e8ac08af028761867d718f9",
+        "2-0-3.bin": "d34c6c0009c4f5d92cc55ebd2f70eae077dffd8a130fc29307c83bf2c5d32dae",
+        "2-0-4.bin": "41e27841f34dc11859ca5aa8b382f991d4dbcf001b94d9eabed86d0f90d2a835",
+        "2-0-5.bin": "bca0f7cf37632dfc13ebaa01a3f2e750499363e97cb7d4bbce676fda2f27fbda",
+        "2-0-6.bin": "db5d3edb68ae69eb1d19d33b05b8cc2c3268f05d28fbce042e3a5a98939e498f",
+        "2-0-7.bin": "eeed3a92b01953cc12ebea43ae496ad0fa83e06223bae2ab6dc65893aed260bc",
+        "2-1-0.bin": "b6c664c386ed675532121b8f34ad31b1a23c272f2c570c6745941a2fd4c62eb7",
+        "2-1-1.bin": "e923d6fef3b29c0e3d79f5b58ad2398a76c8a11b8290968044d6fd7d1fc4d5ef",
+        "2-1-2.bin": "19294bbcd98aeef58be22cd411e6dd3b778d19f71aaf68ed3961650adf0009b6",
+        "2-1-3.bin": "bc2f968013e49630a344ab1cd013b8b234923bed2873c8a23fedd137e8694985",
+        "2-1-4.bin": "0991ba965a142b2111d71740a3e0cf7f39a3041e48d27530a9b04dd3bb649738",
+        "2-1-5.bin": "14f71fa289f43ae03fc3e85cbb250638fa5f22a506b5944a04760ab6391723fb",
+        "2-1-6.bin": "74d4cfd29211a46397054f28514203bef3b1978441aa7dc1c10c20072fa38e66",
+        "2-1-7.bin": "3feb4457fe72ea8805a56cf7b103190f7b8ca1f8592065533d987adc239f0ea3"
+      }
+    }
+  },
+  "refine-el-1": {
+    "c556c815cf18e493f2281a0116dbe4a0c1dd5e2fea5fe5f28279504f1d55d4e3": {
+      "grid_dimensions": [
+        [
+          33,
+          49,
+          21
+        ],
+        [
+          65,
+          97,
+          25
+        ],
+        [
+          129,
+          193,
+          33
+        ]
+      ],
+      "sha256": {
+        "1-0-0.bin": "7af517e83b088d790a6c1b071a18098eb4fbde79ba7318401c5f0694baacd7e6",
+        "1-0-1.bin": "6a64944daf534de12fb815ace903b2241e3d96bb8ed14709327d659b10f7d012",
+        "1-0-2.bin": "f276f46a8b9121b347fb8ac1ab81a24d80853cc97dd051321492efa28f60d6f0",
+        "1-0-3.bin": "67d024ab28d617c4e9af5235c0ed4effb69fd4ca9ee67f0e88300bcc443f155f",
+        "1-0-4.bin": "001a1eff588381042342362695a7e964fd6f15f2e831333c0402aa37494cc22c",
+        "1-0-5.bin": "79efc1c6076e5d826e3d70132c8d3c6968a851f750bd6a9373268cae7db16c2f",
+        "1-0-6.bin": "6f06fbcd69ca356ba7765488acc730d31c528e62d8cb0588ad2740430bb80be3",
+        "1-0-7.bin": "da1928bf59f77005e242c29b3ee936ed0a0ee22bf3be49b8675497fc87108306",
+        "1-1-0.bin": "557932775c28db22c00bea4705a29af08149253c158dbb6abde2df9188bb44ae",
+        "1-1-1.bin": "d00403ba20a458def838117b862284d9713d4a6b6a6dd0a0e14f93d2fadda9ab",
+        "1-1-2.bin": "0b4db57c72bdccf9116fcfd685a60e90e6bf3c983acebec2766343e3d0a815e8",
+        "1-1-3.bin": "93082ec618927a6508c5c514016c657d734ba28a2a10ee80b64b701b7b8c57ae",
+        "1-1-4.bin": "16215c29756d2a0f4fc98a14890daeed5f0c72a42d3c08a22c58252905f817c0",
+        "1-1-5.bin": "94f5c0dd3aa345db630e5aab955cf473567a14c27e59f0365e075ad65906a375",
+        "1-1-6.bin": "c06fb4c4832a453a6441d363374e4b160900390bf575696ebf691ec692711b87",
+        "1-1-7.bin": "3f9a97237b5248843557cfe767dc7fe1b4480e1cfc3a6c28b69a9041f743d830",
+        "1-2-0.bin": "daf7a4b6cd243fb7ff486253c1b03a48ea54aba151e8d793eb6ab11e3de5667d",
+        "1-2-1.bin": "148a3719420804bb3dc1d20af72b54ff1739a4c95426ebff0e0f9a60333bea6f",
+        "1-2-2.bin": "e7d3992a456d4a9f250b333a77b35d829a60c9ed3742ae2e827d59ce8cf49d6d",
+        "1-2-3.bin": "a8248a06490f3035a409133211aa2e131f542f279cb6aa4b1ef8aaf4f4606263",
+        "1-2-4.bin": "9d05f6461f52161d286f020a8095f3e1a634b57b364469f636a7e317a308d3c1",
+        "1-2-5.bin": "0280235b4c1fceccb39ca5f52240e2124bb11660c07ecf9c12808db79ac15d0f",
+        "1-2-6.bin": "2743a1764f9c300836b1fb736d6b74b4947daab73e711e8121896ac0a6591773",
+        "1-2-7.bin": "ecf94e9c3de742722651291c3dc37b329b19450ee170b75d0b755990d3129e54"
+      }
+    }
+  },
+  "refine-el-2": {
+    "9ab86f6b6c2993dc81352e764308ed7ae5a1a3d90483ba2e4ee627e57fd3b76d": {
+      "grid_dimensions": [
+        [
+          65,
+          97,
+          41
+        ],
+        [
+          129,
+          193,
+          49
+        ],
+        [
+          257,
+          385,
+          65
+        ]
+      ],
+      "sha256": {
+        "1-0-0.bin": "bca7a9eb1ce227d6c6be7979445082b7e5bf285ac9012a365641159049fbde90",
+        "1-0-1.bin": "cfa71d16384ba8a530948f29751b77be6b6040879d05a3e6e16476a4783826ba",
+        "1-0-2.bin": "f09263f345cfc44e060d9bffe2cda2a59b553d609e2eae3ef2c76cbadf75affd",
+        "1-0-3.bin": "138f6026b44396ce753be28286b14435beb6557b86a60ccec9e07adfa951484c",
+        "1-0-4.bin": "e0928827240030c552c7c51155dc08d70df9288eb8e27954f53be09fbaf05f33",
+        "1-0-5.bin": "0de15330a93d397d00d3141ee2358292bbbc8f5691aa2130c432e04df382c215",
+        "1-0-6.bin": "6014ff6c18c4cd919da617584ab928e64532a62f8feacf3e2018d3c14843b579",
+        "1-0-7.bin": "91324b0475fd260e71ad78133ba9bf4815dc97b1fa2471eaa66f506d64fb3d0c",
+        "1-1-0.bin": "44ae280dc4b47e808bd7a262dd9a49733bf0a4a90793ed39b05956915311f519",
+        "1-1-1.bin": "15421789bf9c403c1df3df5a6b943691ca8bcfcc86753a7357ab228b1b9550a1",
+        "1-1-2.bin": "372c44b931ed740c20e593f736d31c18f91cfb60c3edb175009a353c0732a476",
+        "1-1-3.bin": "2bae250b2e2fc3dcc483a8d447aa95f7aaf98afaaaff136315c13a1f6c339466",
+        "1-1-4.bin": "c06212a2b192f1198f3efd053fb7e3c0094a4c1d541b4ff6a2a0ab46a7723bcd",
+        "1-1-5.bin": "6466553724e018bbefd109e6f640a53d6f18f7b4cda8733f3e4f66943e243d59",
+        "1-1-6.bin": "2f1dac3bc04c23f43bb80809cf74a6258e1e6311c2dac945ffdec41f5422a78b",
+        "1-1-7.bin": "ca0089a54d0d254c7bcf810c87ca5b861065c63f3a05f036fba607e1f344c5c5",
+        "1-2-0.bin": "3929ce9c68605f15952d272cbd6b4fc1704ac0260642eaa5c6ad8c369f0d729d",
+        "1-2-1.bin": "a0c9b58afbe5871de5a7163b9bdfc4c2c38b1ccbce012b9da8938ac37404ec92",
+        "1-2-2.bin": "1f4a2b50150056a6e4f6414fcb749ec2751b000db411fd605ee320f18c42c20d",
+        "1-2-3.bin": "80c35a414cdaa3364e75c7f48e38ef21a9572967a0d89e5158a1e0ae7f254967",
+        "1-2-4.bin": "6bd13a1dbe4fa5576378f8cf0536e1d8cd7d401854888016628176bf8a37c4f5",
+        "1-2-5.bin": "8da48e6c2ced1eff6f6d9768b51202656ecf8ac10befc3caf37ff5323acf97e0",
+        "1-2-6.bin": "87c3016c8bd1cfa5782d8b059a544124b2bf2d80d11a74da031723a728a1816e",
+        "1-2-7.bin": "b12ecce13647116df41293912d500955f2a744604ca79212a3edb283c3a7017c"
+      }
+    }
+  },
+  "tw-att-2": {
+    "4ba0cae2a4b50ae6a35f0ef939d0b40985262f24a844f9b3895ca7a6665836f4": {
+      "grid_dimensions": [
+        [
+          101,
+          101,
+          101
+        ]
+      ],
+      "sha256": {
+        "1-0-0.bin": "51b0a25ee7421880695b7731084656fe47587f13b865852440188a7da03e3a00",
+        "1-0-1.bin": "49a44e81860b317977807d1e4aed7242069f8f22a3ba8b9318cf554a7a37ad15",
+        "1-0-2.bin": "aa2d180ae3ea3b7a0fec1735ac727bb2a49e06409672be1b133cbced04aa51ae",
+        "1-0-3.bin": "ab3cd26f897ef07ca02b5d3c58aff98e4d12355c1acc7451d0d7a43f29f163ce",
+        "1-0-4.bin": "d4a085aea13fda6ddf21d6c5b1733febe1934939c88659f9b402ba41c3bd5df3",
+        "1-0-5.bin": "9f9fcc04403b166119e6ef403fab6072ea69160dc71e196b7b6af9fe97d6713d",
+        "1-0-6.bin": "fc4179ee17f968ead65eb4bb3db3266b558d242b56be405cf5cb8ccdc41efcbc",
+        "1-0-7.bin": "5151533e8f8fba260a7f00d124084b3247f27799fd664218fdf9f091a9cf057c",
+        "2-0-0.bin": "6fb299f6680a5fc47d6084535c55e182683274bb36d8c9b8a16ad9e9562a4e37",
+        "2-0-1.bin": "f1d63ecbf82089eb1375a24d60d4deb8cde679e85e3c1d52db43668821e1693b",
+        "2-0-2.bin": "91fc9562c0040fe636eeaefd48654f07fcdd8d0e4a2b894d8457a1530240e2d5",
+        "2-0-3.bin": "06d38eba745a4d8e9e802725b1e1bd809f54e893262db0dbee3cd3dc264ae74d",
+        "2-0-4.bin": "1c0d793ea6b8366ea9b93b203b4509fe8c1555bb45c295bdd67ce88775299ec8",
+        "2-0-5.bin": "5659630175f53f399a42e144e8538c01073fcf7f633e4b014bf0650288cba7c0",
+        "2-0-6.bin": "b801f1554c194a94c24dfdd96b02eb51c47e48b14c21079e1d7aea22dedde82f",
+        "2-0-7.bin": "2230a56635334be4251f7d57bcda6dd6e2e183bf9271c68c5be966f9b698c7dd"
+      }
+    }
+  },
+  "tw-att-3": {
+    "2bb74e97fd0e24cc50ac38b461e9ec55be19d3afacd48e4cf03bbb431cd1bb1b": {
+      "grid_dimensions": [
+        [
+          201,
+          201,
+          201
+        ]
+      ],
+      "sha256": {
+        "1-0-0.bin": "7e18c68b814f3903d3b6fee3ee88c64e3e7f46a7a8a659216e3d7fa7db49ab54",
+        "1-0-1.bin": "f90d692696b95aae78a46ef5ccb7e1414a8c1a97ab98c9215231dd44d8784566",
+        "1-0-2.bin": "512ee0d0208441b8641422326b6a0d570ef80f9a454806a3e319bb5c4202a379",
+        "1-0-3.bin": "bdf7a23798c7f5b585d2f37697d06d5efea1a9f5523db6ff7cb372b6f03b182b",
+        "1-0-4.bin": "522bb72c71f7012750300fc81cf6a42cc912fbfdfcc8856f855c3fd8f83c1def",
+        "1-0-5.bin": "f2da5829ccae3f40f76deac5a8608b37569ce088aa1990f5f0d9164c17d68449",
+        "1-0-6.bin": "691dff4a74b5f6e8ad86fcfab0f1c797a8ba6417725646c67de478322db12ef9",
+        "1-0-7.bin": "782410fdae8f192a448abf243db383c3d8aad3dec464ce2448f10a6d96c0d4bb",
+        "2-0-0.bin": "0f2ec93cf5b79ba1533a62000720b8c429c54c6373e4b810370ba2bdd10c43b9",
+        "2-0-1.bin": "eb56eaf21db856576a1f297deccce4fc5d96a7c4fad2aec5f5b96ceeacd667f0",
+        "2-0-2.bin": "a46867035917956a4c3f877f3e9c8436c22bedc2bb1435515cabf8e022feb7dd",
+        "2-0-3.bin": "7421a9d89a26293dca4e9a07ac8bc69854bfe04c968bfea08b2619415e57f3e4",
+        "2-0-4.bin": "a9bc1f6997afa9bf13b8b539516aceb7635044daf8f69c92917c0105b2bfd31b",
+        "2-0-5.bin": "b846e4cb6d71591926296a672dc2f7868b851f89d77d04605fe3f3eb73a1a6f1",
+        "2-0-6.bin": "207da96df7b614d92be07e13c1953b301497ea71e97a1ce48c5f2073b5817d7b",
+        "2-0-7.bin": "dea7ec9c9475603515e81ea2762997c97c48f8a8934a7928d93324f0377b37ad"
+      }
+    }
+  },
+  "tw-topo-att-2": {
+    "ca906b786138f75e53b088a96a1a74536ab0c211044caf01edf88e575572c4a0": {
+      "grid_dimensions": [
+        [
+          101,
+          101,
+          53
+        ],
+        [
+          101,
+          101,
+          53
+        ]
+      ],
+      "sha256": {
+        "1-0-0.bin": "35a62fe1602e62755a4b80fabbdb354d82e1828df0b1aadc942582f6c856a8f9",
+        "1-0-1.bin": "1c0d8e3b1de31475911ae3a335c3b7cb7b21258888cacdcd5ee7329e4fdf85ee",
+        "1-0-2.bin": "ec73a60df6298d65816b7cfb4612949a4535cf80d24fb6ff0cf282a31f231c2b",
+        "1-0-3.bin": "4fc0c4f1e205b4095d4c2ac8987e5ca481769bd56b6758af712866bd5b30d9e5",
+        "1-0-4.bin": "25609d8ed2d764bbe291eb11a64656165634452effae0f30532576800a1931f8",
+        "1-0-5.bin": "daf390b61ab94886d60744cabccbe042e74d708ca083403542c7a5dee4bd5382",
+        "1-0-6.bin": "302ad2f2d5c5e46df1c93b4a1358c1d624c1b6bf142d5923e79f5b91e62b5211",
+        "1-0-7.bin": "edff1fe12ac96928fb65f0c04c02808b49fdd5bd33e0502bcf2453a4b1d840f4",
+        "1-1-0.bin": "409ea130806c2e35aed6d18504d611dd2ac9112f81c5a19c9525cde34b55dd37",
+        "1-1-1.bin": "59dbdb0957245114c742b71b5d0d5a004597589b980f5b8d4ca5811a65cd4ba2",
+        "1-1-2.bin": "07bf33b3d96762e16737eb2ed264886b38929a95b6280b262017ced6fed9b410",
+        "1-1-3.bin": "81622db3e30155629be6202479b43a313b0d166964d062898e4a2db779a55600",
+        "1-1-4.bin": "71f6a4420f2d00d55a0775db2359294e78bc4b26ad585419fabc5d1f540e8c6a",
+        "1-1-5.bin": "cf37874e7050240fd4a0bc3ead47b0db91d5716f4a3fd56881889c2721d21d80",
+        "1-1-6.bin": "4ee091cf93f211b0ab610f9927ddadd9fdf1a0c28df8e3c617c7903fe634e10e",
+        "1-1-7.bin": "5996c9cdfff39bdc01b9e38b9d0bcc89a768ebd5828f468be3a856dd7db04edf",
+        "2-0-0.bin": "17692286cc089b727196c4e35b0b0086d5914700aacd2ff140d93a16e697e443",
+        "2-0-1.bin": "92de25170b68c1e74ee9adcadf0d9b81ae3e4da2ae113d6f51540422f7a6b2b1",
+        "2-0-2.bin": "de9bf4bc2597197298057142200d50508a0070faa376b6a720379f0b99743bcd",
+        "2-0-3.bin": "8e9cb9e3ab80d23f181a9caaa825dd1dc29faf331413fba3d34e31e4e6b2c092",
+        "2-0-4.bin": "5c354d3c4b2d45459e0327de09f1bc5b7841cce6ab0ea0fe4afb5894da3427c2",
+        "2-0-5.bin": "f2c267d1251cc25fd514412e931d5d89c4c71d297c707904046f6c1a5b5d9305",
+        "2-0-6.bin": "49ae7a06d4ee79ad3ecaaea0aa1e692d1acb1c198b28d9ab7ec8675b8918a02d",
+        "2-0-7.bin": "c2ac7789312c6a54c298d7f105f13847adf08bed397f7c03aeba8bf51fbf3a2c",
+        "2-1-0.bin": "ad1a1b909505b7af2b4ba440ee9e586bb0eb76a26ef07752b41bd8e92b22be5c",
+        "2-1-1.bin": "eb52045aa718c4fbb887e3dc5a8b2d6c9aa1c8c98a7d36f29364a83f05b3770e",
+        "2-1-2.bin": "9346803dcf4e5b68bc9f2f8453868cd0786615a215b61a854e35551c3719362d",
+        "2-1-3.bin": "b52be862e96261fa359dffe998bc16cd86f9a07ecf5d9579539b98712ed5ae11",
+        "2-1-4.bin": "b9298bc3aef2db913b7ab8e5f4d95f9a6629294190f1422ce60b665da3aa6bc0",
+        "2-1-5.bin": "0cb7c72c28c7165d6e4003584be797fcc908a56636eb654064a43562552b81df",
+        "2-1-6.bin": "e0a7843434031c885f54539418610813ce81a23abc756c75cc69f3cabab14c07",
+        "2-1-7.bin": "e694953f759114534c88a588f944c5c34ed2d1290c0ba245d59d39cb1c7acdc0"
+      }
+    }
+  },
+  "tw-topo-att-3": {
+    "c21994483869fca790f0f4eec3c2af5d355f7a575ed229b646e06578dcacd54a": {
+      "grid_dimensions": [
+        [
+          201,
+          201,
+          105
+        ],
+        [
+          201,
+          201,
+          106
+        ]
+      ],
+      "sha256": {
+        "1-0-0.bin": "13236308ed321c5dc91d8e517f9f723e62208fae1f52e5f878148110bf90e0bf",
+        "1-0-1.bin": "c34617b08dd6209f066adedba02dd9038c879e01f9c527533cd3c9074185eb63",
+        "1-0-2.bin": "09bd179d4cc5d156275272142b9102c13ceecc5d13406b406354500d5ea64429",
+        "1-0-3.bin": "ad34644aed2fe8db5807c239ca3e0b4bf356a3711374a5b334c4513365e400e8",
+        "1-0-4.bin": "8bd8f77d2e5153e4da1eacf91d255519ba83cde3dd5f8f26c3f8aa6914c597ba",
+        "1-0-5.bin": "3598cb4cb2f154298aa72c2b7bc8a08c7d939b1349d8bb35ceb8e4c2d23a7e02",
+        "1-0-6.bin": "de3f8e0d4cc69bb724f0516429f69173c858b474dc581f43a654494894ca0d8f",
+        "1-0-7.bin": "f49cd297b43621b83ad1f8142574504ccbdee378c19e82a4906e46dca6d96914",
+        "1-1-0.bin": "7a2c4f6cb9238e5c18c83d05469824d2e357d41f25cbfc85d759154b68390ea8",
+        "1-1-1.bin": "a111fd4f934bd1fcb341b9bd2e775edb859bcf21882e333eb6627086edad8f22",
+        "1-1-2.bin": "1901f2857e42e8c393b5f82a38fa6cf27237339b853f922374bb4144ad6368df",
+        "1-1-3.bin": "8869d3ebac2537e3f01f2678c611e1a3949a7ca8cd51f8c6647b050338c722d3",
+        "1-1-4.bin": "7753860c6d23b2e14a8c6f771db8d55d05efe54223ed538c5db0dd2dab0148ee",
+        "1-1-5.bin": "6ad56e52bde60ded27527d3caa726e6d2ed770a889f838493a88ae66f5d4d509",
+        "1-1-6.bin": "6065b8f8232f4d79ae86919554057e270543d7004eb9181ed8a80abd2ef42b2a",
+        "1-1-7.bin": "2a4bd0069f2b9cf6ac3ba3010f24ec06e480ac764cf48ce4b5f3511c3a5261be",
+        "2-0-0.bin": "3610cea6e1c6083426eecc4ca84c7bdb53b9d7e240b166cc12b5ff360a9aa4aa",
+        "2-0-1.bin": "70f0e4b2181dfb18233eb748296acc1570495a92060d8cda69a942e5b7c998f5",
+        "2-0-2.bin": "14283f19afc448cba718576d2ac3110e343a625471dbf78e85ec4abba12927c9",
+        "2-0-3.bin": "15fbc5169ac1df93a2f961f50233e031e4ef23105fdc2400ac3e8e2465e6ff57",
+        "2-0-4.bin": "76a4d4deb14cebcae4f8f55f89059e8cb34c548d0297b33a0f7f904fbb3e0483",
+        "2-0-5.bin": "c9a34b5cf520e0d669024038289aa4550b0deb2c4c19bea9c68b885937a37a23",
+        "2-0-6.bin": "30b47fc31973d1281e42f42fe5568588e0d393b0c34ab50eb4f9e1b248562dfa",
+        "2-0-7.bin": "fb3cb0cbd27e0928e02943c21f2e9027e4a523819420cc908a51357e5da44f12",
+        "2-1-0.bin": "4b44faea35c29cc4b56041612f0e2814cd09e2c89e0faa96b298e0eb2f3c36d1",
+        "2-1-1.bin": "60344765ce767b950ccb9b1ec0dd2486643090d77c1937eb0cf07469fbafe87c",
+        "2-1-2.bin": "37685f0cc8c30e44e04f594b16a539db71d27f2986880c9cead163831507cf15",
+        "2-1-3.bin": "f9d357229422bd55a67ae759aded9cb791dedea844419a4773f957944e394f36",
+        "2-1-4.bin": "ce76e6f18db5c7a026154b11680cd791da276e9ab75cc520bafa5c79adcc4402",
+        "2-1-5.bin": "8f7a9fe56d1652c076599f77b7d412e0c6ec47f32147a269f6158ab994114c0e",
+        "2-1-6.bin": "f46c8af6696dd2195be0efe56b5953a101e9fe4662f5e5b5b4a8c4007bd9ef35",
+        "2-1-7.bin": "2b8c295ab94277261c1918388e33b9b18f077f9b7a58636219d71bf053ffaef9"
       }
     }
   }
