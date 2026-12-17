@@ -43,3 +43,13 @@ entire history to the same physical subset of the baseline. The RAJA Sfile
 and restart fixtures do not write SSI. They must preserve the baseline SSI
 output unchanged. Generated wall-clock creation strings are excluded from
 identity comparisons.
+
+## Compact isotropic point-source checks
+
+The three pointsource-sg levels require the matched FP64 peak and volume L2
+errors to agree within 10% at the final time. The relative L2 difference in
+each error-norm history must also be at most 10%. The full schedules must
+match, and convergence order can differ from the FP64 order by at most
+log2(1.10/0.90). The analytic peak must be zero at 2.5 s, after the compact
+P pulse has left the scored unstretched region. Apply these checks only to the
+pinned fixture decks. Retain the original FP64 checks.
