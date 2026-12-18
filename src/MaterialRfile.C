@@ -736,7 +736,7 @@ void MaterialRfile::read_rfile() {
         // global, local, start );
         // Read corresponding part of patches
         float_sw4* material_dble =
-            SW4_NEW(Space::Managed, double[mMaterial[p].m_npts]);
+            SW4_NEW(Space::Managed, float_sw4[mMaterial[p].m_npts]);
         if (prec == 8)
           pio->read_array(&fd, ncblock[p], material_dble, pos0, "double",
                           swapbytes);

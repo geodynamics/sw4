@@ -40,7 +40,16 @@ def linked_optional_libraries(sw4):
     if "hdf5" not in output:
         return False, "the SW4 executable is not linked with HDF5"
     if "h5zzfp" not in output:
-        return False, "the SW4 executable is not linked with H5Z-ZFP"
+        # Make builds can link H5Z-ZFP statically.
+        nm = shutil.which("nm")
+        if nm is None:
+            return False, "nm is unavailable; cannot verify static H5Z-ZFP"
+        symbols = subprocess.run(
+            [nm, "-g", str(sw4)], text=True, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL
+        )
+        if symbols.returncode != 0 or "H5Z_zfp_initialize" not in symbols.stdout:
+            return False, "the SW4 executable is not linked with H5Z-ZFP"
     return True, ""
 
 

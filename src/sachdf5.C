@@ -278,6 +278,12 @@ int createTimeSeriesHDF5File(vector<TimeSeries *> &TimeSeries, int totalSteps,
   int ndset = 0, isnsew = 0;
 
   if (TimeSeries.size() == 0) return 0;
+  // Do not create a misleading timestamp if the deck rounded across a second.
+  const int ms = TimeSeries[0]->getMUTC(6);
+  if (ms < 0 || ms > 999) {
+    fprintf(stderr, "Receiver UTC fraction out of range: %d ms\n", ms);
+    return -1;
+  }
 
   /* // Do not create file for inverse */
   /* if (TimeSeries[0]->isInverse()) */
@@ -393,21 +399,23 @@ int createTimeSeriesHDF5File(vector<TimeSeries *> &TimeSeries, int totalSteps,
     fflush(stdout);
   }
 
+  // RAJA keeps milliseconds. The six decimal places on disk are microseconds.
+  char utcstr[32];
+  int length = snprintf(utcstr, sizeof utcstr, "%04d-%02d-%02dT%02d:%02d:%02d.%06d",
+                        TimeSeries[0]->getMUTC(0), TimeSeries[0]->getMUTC(1),
+                        TimeSeries[0]->getMUTC(2), TimeSeries[0]->getMUTC(3),
+                        TimeSeries[0]->getMUTC(4), TimeSeries[0]->getMUTC(5), 1000 * ms);
+  if (length != 26 || createWriteAttrStr(fid, "DATETIME", utcstr) < 0) {
+    H5Fclose(fid);
+    return -1;
+  }
+
   attr_space1 = H5Screate_simple(1, &dims1, NULL);
   attr_space3 = H5Screate_simple(1, &dims3, NULL);
 
   dcpl = H5Pcreate(H5P_DATASET_CREATE);
   H5Pset_alloc_time(dcpl, H5D_ALLOC_TIME_EARLY);
   H5Pset_fill_time(dcpl, H5D_FILL_TIME_NEVER);
-
-  // datetime, human readable string for date and time of start of SW4
-  // calculation, e.g. 2019-07-23T01:02:03)
-  char utcstr[32];
-  sprintf(utcstr, "%d-%02d-%02dT%02d:%02d:%02d.%06d", TimeSeries[0]->getMUTC(0),
-          TimeSeries[0]->getMUTC(1), TimeSeries[0]->getMUTC(2),
-          TimeSeries[0]->getMUTC(3), TimeSeries[0]->getMUTC(4),
-          TimeSeries[0]->getMUTC(5), TimeSeries[0]->getMUTC(6));
-  createWriteAttrStr(fid, "DATETIME", utcstr);
 
   // delta, sample interval of time-series (seconds)
   int downsample = TimeSeries[0]->getDownSample();
@@ -431,7 +439,7 @@ int createTimeSeriesHDF5File(vector<TimeSeries *> &TimeSeries, int totalSteps,
   /* else if( mode == TimeSeries::??) */
   /* createWriteAttrStr(fid, "Unit", "m/s/s"); */
 
-  float cmpazs[9] = {0}, cmpincs[9] = {0};
+  float cmpazs[3] = {0}, cmpincs[3] = {0};
 
   for (int ts = 0; ts < TimeSeries.size(); ts++) {
     std::string stationname = TimeSeries[ts]->getStationName();
@@ -530,6 +538,12 @@ int createTimeSeriesHDF5File(vector<TimeSeries *> &TimeSeries, int totalSteps,
     // Include the sample at step zero and every eligible sample thereafter.
     total_dims = 1 + ((hsize_t)totalSteps - 1) / station_downsample;
     for (int i = 0; i < ndset; i++) {
+      // Match the descriptive axes in the SAC strain and gradient headers.
+      int axis = i;
+      if (mode == TimeSeries::Strains && i >= 3)
+        axis = 0;
+      else if (mode == TimeSeries::DisplacementGradient)
+        axis = i == 4 ? 1 : i == 8 ? 2 : 0;
       dset_space = H5Screate_simple(1, &total_dims, NULL);
       dset = H5Dcreate(grp, dset_names[i].c_str(), H5T_NATIVE_FLOAT, dset_space,
                        H5P_DEFAULT, dcpl, H5P_DEFAULT);
@@ -541,15 +555,15 @@ int createTimeSeriesHDF5File(vector<TimeSeries *> &TimeSeries, int totalSteps,
       /* createAttr(grp, incname.c_str(), H5T_NATIVE_FLOAT, attr_space1); */
       /* createAttr(grp, azname.c_str(), H5T_NATIVE_FLOAT, attr_space1); */
       createWriteAttr(grp, incname.c_str(), H5T_NATIVE_FLOAT, attr_space1,
-                      &cmpincs[i]);
+                      &cmpincs[axis]);
       createWriteAttr(grp, azname.c_str(), H5T_NATIVE_FLOAT, attr_space1,
-                      &cmpazs[i]);
+                      &cmpazs[axis]);
 #else
       /* createAttr(dset, "CMPINC", H5T_NATIVE_FLOAT, attr_space1); */
       /* createAttr(dset, "CMPAZ", H5T_NATIVE_FLOAT, attr_space1); */
-      createWriteAttr(grp, "CMPAZ", H5T_NATIVE_FLOAT, attr_space1, &cmpazs[i]);
+      createWriteAttr(grp, "CMPAZ", H5T_NATIVE_FLOAT, attr_space1, &cmpazs[axis]);
       createWriteAttr(grp, "CMPINC", H5T_NATIVE_FLOAT, attr_space1,
-                      &cmpincs[i]);
+                      &cmpincs[axis]);
 #endif
       H5Dclose(dset);
     }
@@ -569,6 +583,40 @@ int createTimeSeriesHDF5File(vector<TimeSeries *> &TimeSeries, int totalSteps,
          elapsed_time);
   fflush(stdout);
   return 1;
+}
+
+// HDF5 stores a decimal timestamp. Keep the existing millisecond clock.
+bool readReceiverUTC(hid_t file, int utc[7]) {
+  char t[27] = {};
+  hid_t attr = H5Aopen(file, "DATETIME", H5P_DEFAULT);
+  if (attr < 0) return false;
+  hid_t type = H5Aget_type(attr), space = H5Aget_space(attr);
+  bool ok = type >= 0 && space >= 0 && H5Sget_simple_extent_type(space) == H5S_SCALAR &&
+            H5Tget_class(type) == H5T_STRING && H5Tis_variable_str(type) == 0 &&
+            H5Tget_size(type) <= sizeof t && H5Aread(attr, type, t) >= 0;
+  if (type >= 0) H5Tclose(type);
+  if (space >= 0) H5Sclose(space);
+  H5Aclose(attr);
+  if (!ok || t[26] != 0) return false;
+  const char* format = "dddd-dd-ddTdd:dd:dd.dddddd";
+  for (int i = 0; i < 26; ++i)
+    if (format[i] == 'd' ? (t[i] < '0' || t[i] > '9') : t[i] != format[i])
+      return false;
+  int value[7];
+  if (sscanf(t, "%4d-%2d-%2dT%2d:%2d:%2d.%6d", value, value+1, value+2,
+             value+3, value+4, value+5, value+6) != 7) return false;
+  const bool leap = value[0] % 4 == 0 && (value[0] % 100 != 0 || value[0] % 400 == 0);
+  const int days[] = {0,31,leap ? 29 : 28,31,30,31,30,31,31,30,31,30,31};
+  if (value[0] < 1 || value[1] < 1 || value[1] > 12 || value[2] < 1 ||
+      value[2] > days[value[1]] || value[3] > 23 || value[4] > 59 || value[5] > 60)
+    return false;
+  if (value[6] % 1000 != 0) {
+    fprintf(stderr, "Receiver UTC %s requires submillisecond precision.\n", t);
+    return false;
+  }
+  value[6] /= 1000;
+  memcpy(utc, value, sizeof value);
+  return true;
 }
 
 int readAttrStr(hid_t loc, const char *name, char *str) {

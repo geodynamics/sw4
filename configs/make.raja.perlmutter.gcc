@@ -52,8 +52,9 @@ MORE_LINK_FLAGS+=  -L$(UMPIRE_HOME)/lib -lumpire -lcamp
 endif 
 
 ifeq ($(fftw),yes)
+   fftwlib := $(if $(filter single,$(prec)),fftw3f,fftw3)
 MORE_FLAGS+= -DENABLE_FFTW=1 -I $(FFTW_ROOT)/include
-MORE_LINK_FLAGS+=-L $(FFTW_ROOT)/lib -Wl,-rpath=$(FFTW_ROOT)/lib -lfftw3_mpi -lfftw3
+MORE_LINK_FLAGS+=-L $(FFTW_ROOT)/lib -Wl,-rpath=$(FFTW_ROOT)/lib -l$(fftwlib)_mpi -l$(fftwlib)
 endif 
 
 ifeq ($(mpi),yes)

@@ -36,26 +36,29 @@ class CurvilinearInterface2 {
   int m_number_mechanisms;
   std::vector<Sarray> m_muve_f, m_lambdave_f, m_muve_c, m_lambdave_c;
 
-  float_sw4* m_mass_block;
+  double* m_mass_block;
+#ifdef SW4_SINGLE_PRECISION
+  void solve_interface_double(Sarray& uc, Sarray& rhs, float_sw4 time);
+#endif
   int* m_ipiv_block;
   float_sw4* m_mpi_buffer_space;
   size_t m_mpi_buffer_size;
 
 #ifdef USE_MAGMA
-  float_sw4* m_mass_block_gpu;
+  double* m_mass_block_gpu;
   int* m_ipiv_block_gpu;
 
-  float_sw4** dA_array;
+  double** dA_array;
   magma_int_t** piv_array;
   magma_queue_t queue;
-  float_sw4** dB_array;
-  float_sw4* x;
+  double** dB_array;
+  double* x;
   std::vector<int> subbatchsize, subbatchoffset;
 #endif
 
 #ifdef USE_DIRECT_INVERSE
-  float_sw4* m_mass_block_gpu;
-  float_sw4* x;
+  double* m_mass_block_gpu;
+  double* x;
 #endif
 
 #if defined(ENABLE_GPU)

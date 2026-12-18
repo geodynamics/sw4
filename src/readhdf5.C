@@ -269,7 +269,8 @@ static void construct_station(const station_metadata_t &station,
       if (op_data->is_obs) {
         // Read data
         bool ignore_utc = false;
-        ts_ptr->readSACHDF5(op_data->ew, op_data->inFileName, ignore_utc);
+        CHECK_INPUT(ts_ptr->readSACHDF5(op_data->ew, op_data->inFileName, ignore_utc),
+                    "Could not read receiver observation " << op_data->inFileName);
 
         // Set reference UTC to simulation UTC, for easier plotting.
         ts_ptr->set_utc_to_simulation_utc();

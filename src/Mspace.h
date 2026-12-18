@@ -230,7 +230,7 @@ void Write(T &t, std::string filename) {
     i.swrite(filename);
   }
 }
-void invert(float_sw4 *A, int N);
+void invert(double *A, int N);
 
 template <class T>
 void spacecopy(T *&dst, T *&src, Space dst_space, Space src_space,

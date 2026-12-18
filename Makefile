@@ -188,7 +188,8 @@ ifeq ($(prec),single)
    debugdir := $(debugdir)_sp
    optdir   := $(optdir)_sp
    profiledir   := $(profiledir)_sp
-   CXXFLAGS += -I../src/float
+   CXXFLAGS += -DSW4_RAJA_SINGLE_PRECISION=1 -I../src/float
+   CXXFLAGS2 += -DSW4_RAJA_SINGLE_PRECISION=1 -I../src/float
 else
    CXXFLAGS += -I../src/double
    CXXFLAGS2 += -I../src/double	
@@ -210,7 +211,11 @@ ifeq ($(sz),yes)
 endif
 
 ifdef EXTRA_LINK_FLAGS
-   linklibs += $(EXTRA_LINK_FLAGS)
+   ifeq ($(prec),single)
+      linklibs += $(patsubst -lfftw3_mpi,-lfftw3f_mpi,$(patsubst -lfftw3,-lfftw3f,$(EXTRA_LINK_FLAGS)))
+   else
+      linklibs += $(EXTRA_LINK_FLAGS)
+   endif
 endif
 
 ifeq ($(optlevel),DEBUG)
@@ -321,6 +326,10 @@ $(builddir)/version.o:src/version.C .FORCE
 $(builddir)/%.o:src/%.f
 	/bin/mkdir -p $(builddir)
 	cd $(builddir); $(FC) $(FC_FIXED_FORMAT) $(FFLAGS) -c ../$<
+
+$(builddir)/%.o:src/%.F90
+	/bin/mkdir -p $(builddir)
+	cd $(builddir); $(FC) $(FFLAGS) $(if $(filter single,$(prec)),-DSW4_SINGLE_PRECISION) -c ../$<
 
 $(builddir)/%.o:src/%.f90
 	/bin/mkdir -p $(builddir)

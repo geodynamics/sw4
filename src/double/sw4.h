@@ -2,6 +2,7 @@
 #define SW4_H
 
 #define float_sw4 double
+#define SW4_SCAN_REAL "%lf"
 
 //enum boundaryConditionType { bStressFree, bDirichlet, bSuperGrid, bPeriodic, bCCInterface, bRefInterface, bAEInterface,
 // bProcessor, bNone };

@@ -1207,7 +1207,7 @@ void TimeSeries::write_hdf5_format(int npts, hid_t grp, float* y, float btime,
 
   if (is_debug) {
     printf("dset %s, start=%llu, count=%llu, write_npts=%d, nptswritten=%d\n",
-           var, start, count, write_npts, m_nptsWritten);
+           var, static_cast<unsigned long long>(start), static_cast<unsigned long long>(count), write_npts, m_nptsWritten);
     fflush(stdout);
   }
 
@@ -1456,7 +1456,7 @@ void TimeSeries::readFile(EW* ew, bool ignore_utc) {
             cout << "geographic ";
           cout << "components " << endl;
         }
-        float_sw4 tstart, dt, td, ux, uy, uz;
+        double tstart, dt, td, ux, uy, uz;
         int nlines = 0;
         if (fscanf(fd, "%le %le %le %le", &tstart, &ux, &uy, &uz) != EOF)
           nlines++;
@@ -3135,15 +3135,7 @@ bool TimeSeries::readSACHDF5(EW* ew, string FileName, bool ignore_utc) {
     return false;
   };
 
-  char datetime[128];
-  if (readAttrStr(fid, "DATETIME", datetime) < 0) return fail();
-
-  if (sscanf(datetime, "%4d-%2d-%2dT%2d:%2d:%2d.%d", &m_utc[0], &m_utc[1],
-             &m_utc[2], &m_utc[3], &m_utc[4], &m_utc[5], &m_utc[6]) != 7) {
-    cout << "ERROR reading observation " << m_fileName << " , UTC parse ["
-         << datetime << "] failed!" << endl;
-    return fail();
-  }
+  if (!readReceiverUTC(fid, m_utc)) return fail();
   int utcrefsim[7];
   m_ew->get_utc(utcrefsim, m_event);
   m_t0 = utc_distance(utcrefsim, m_utc);

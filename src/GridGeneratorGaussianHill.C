@@ -106,25 +106,28 @@ bool GridGeneratorGaussianHill::inverse_grid_mapping(EW* a_ew, float_sw4 x,
         return true;
       else {
         // z is in the curvilinear part, solve non-linear equation
-        float_sw4 z0 = m_topo_zmax - (nz - 1) * h + tau;
-        float_sw4 izb = 1.0 / (m_zetaBreak * (nz - 1));
-        float_sw4 tol = 1e-12;
-        float_sw4 er = tol + 1;
+        // Solve to the mapping tolerance before rounding the returned grid coordinate.
+        double iterate = s;
+        double z0 = static_cast<double>(m_topo_zmax) - (nz - 1) * static_cast<double>(h) + tau;
+        double izb = 1.0 / (static_cast<double>(m_zetaBreak) * (nz - 1));
+        double tol = 1e-12;
+        double er = tol + 1;
         int maxit = 10;
         int it = 0;
         while (er > tol && it < maxit) {
-          float_sw4 omra = 1 - (s - 1) * izb;
-          float_sw4 omsm = omra;
+          double omra = 1 - (iterate - 1) * izb;
+          double omsm = omra;
           for (int l = 2; l <= m_grid_interpolation_order - 1; l++)
             omsm *= omra;
-          float_sw4 dfcn = h + izb * m_grid_interpolation_order * omsm * z0;
+          double dfcn = h + izb * m_grid_interpolation_order * omsm * z0;
           omsm *= omra;
-          float_sw4 fcn = m_topo_zmax - (nz - s) * h - omsm * z0 - z;
-          float_sw4 sp = s - fcn / dfcn;
-          er = abs(sp - s);
-          s = sp;
+          double fcn = static_cast<double>(m_topo_zmax) - (nz - iterate) * h - omsm * z0 - z;
+          double sp = iterate - fcn / dfcn;
+          er = abs(sp - iterate);
+          iterate = sp;
           it++;
         }
+        s = static_cast<float_sw4>(iterate);
         if (er > tol) {
           cout << "GaussianHill::inverse__grid_mapping: poor convergence for "
                   "X0, Y0, Z0 = "

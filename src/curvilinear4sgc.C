@@ -31,9 +31,10 @@
 // # You should have received a copy of the GNU General Public License
 // # along with this program; if not, write to the Free Software
 // # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307, USA
+#include "sw4.h"
 #ifdef SW4_USE_CMEM
 
-extern __constant__ double cmem_acof[384];
+extern __constant__ float_sw4 cmem_acof[384];
 __device__ inline double acof(int i, int j, int k) {
   return cmem_acof[(i - 1) + 6 * (j - 1) + 48 * (k - 1)];
 }
@@ -152,7 +153,7 @@ void curvilinear4sg_ci(
   // static bool first=true;
   // if (first){
   //  first= false;
-  cudaMemcpyToSymbol(cmem_acof, a_acof, 384 * sizeof(double));
+  cudaMemcpyToSymbol(cmem_acof, a_acof, sizeof(cmem_acof));
   //}
 #endif
   //#pragma omp parallel

@@ -283,7 +283,7 @@ class EW {
 
   void enforceBCfreeAtt2(vector<Sarray>& a_Up, vector<Sarray>& a_Mu,
                          vector<Sarray>& a_Lambda, vector<Sarray*>& a_AlphaVEp,
-                         vector<double**>& a_BCForcing);
+                         vector<float_sw4**>& a_BCForcing);
 
   void enforceBCanisotropic(vector<Sarray>& a_U, vector<Sarray>& a_C,
                             float_sw4 t, vector<float_sw4**>& a_BCForcing);
@@ -317,7 +317,7 @@ class EW {
 
   void updateMemVarPred(vector<Sarray*>& a_AlphaVEp,
                         vector<Sarray*>& a_AlphaVEm, vector<Sarray>& a_U,
-                        double a_t);
+                        float_sw4 a_t);
 
   void updateMemVarCorr(vector<Sarray*>& a_AlphaVEp,
                         vector<Sarray*>& a_AlphaVEm, vector<Sarray>& a_Up,
@@ -375,8 +375,8 @@ class EW {
   void initialize_SAC_files();   // going away
   void update_SACs(int Nsteps);  // going away
 
-  void print_execution_times(float_sw4 times[7]);
-  void print_execution_time(float_sw4 t1, float_sw4 t2, string msg);
+  void print_execution_times(double times[9]);
+  void print_execution_time(double t1, double t2, string msg);
   void finalizeIO();
   string bc_name(const boundaryConditionType bc) const;
   int mkdirs(const string& path);
@@ -495,12 +495,12 @@ class EW {
   void extractSurfaceFromGridFile(string a_surfaceFileName);
   void extractSurfaceFromCartesianFile(string a_surfaceFileName);
 
-  void computeCartesianCoord(float_sw4& x, float_sw4& y, float_sw4 lon,
-                             float_sw4 lat);
+  void computeCartesianCoord(double& x, double& y, double lon,
+                             double lat);
   void computeCartesianCoordGMG(double& x, double& y, double lon, double lat,
                                 char* crs_to);
-  void computeGeographicCoord(float_sw4 x, float_sw4 y, float_sw4& longitude,
-                              float_sw4& latitude);
+  void computeGeographicCoord(double x, double y, double& longitude,
+                              double& latitude);
 
   void initializeSystemTime();
   void compute_epicenter(vector<Source*>& a_GlobalUniqueSources, int event = 0);
@@ -526,7 +526,7 @@ class EW {
                                float_sw4 a_x, float_sw4 a_y, float_sw4 a_z);
   int computeNearestGridPoint2(int& a_i, int& a_j, int& a_k,
                                int& a_g,  // grid on which indices are located
-                               float_sw4 a_x, float_sw4 a_y, float_sw4 a_z);
+                               double a_x, double a_y, double a_z);
 
   void computeNearestSurfaceGridPoint(int& a_i, int& a_j, float_sw4 a_x,
                                       float_sw4 a_y, float_sw4 a_z);
@@ -749,11 +749,11 @@ class EW {
   // Lamb's problem
   void get_exact_lamb(vector<Sarray>& a_U, float_sw4 a_t, Source& a_source);
   void get_exact_lamb2(vector<Sarray>& a_U, float_sw4 a_t, Source& a_source);
-  float_sw4 G4_Integral(float_sw4 T, float_sw4 t, float_sw4 r, float_sw4 beta);
-  float_sw4 G3_Integral(float_sw4 iT, float_sw4 it, float_sw4 ir,
-                        float_sw4 ibeta);
-  float_sw4 G2_Integral(float_sw4 iT, float_sw4 it, float_sw4 ir,
-                        float_sw4 ibeta);
+  double G4_Integral(double T, double t, double r, double beta);
+  double G3_Integral(double iT, double it, double ir,
+                        double ibeta);
+  double G2_Integral(double iT, double it, double ir,
+                        double ibeta);
 
   void getGlobalBoundingBox(float_sw4 bbox[6]);
 

@@ -1,4 +1,7 @@
 #include "EW.h"
+#ifdef SW4_SINGLE_PRECISION
+#include "CartesianInterfacePlane.h"
+#endif
 #include "Mspace.h"
 #include "caliper.h"
 #include "cf_interface.h"
@@ -40,6 +43,30 @@ void EW::consintp(Sarray &Uf, Sarray &Unextf, Sarray &Bf, Sarray &Muf,
                   Sarray &Unextc, Sarray &Bc, Sarray &Muc, Sarray &Lambdac,
                   Sarray &Rhoc, float_sw4 hc, float_sw4 cof, int gc, int gf,
                   int is_periodic[2]) {
+#ifdef SW4_SINGLE_PRECISION
+   SYNC_STREAM;
+   const int kf=m_global_nz[gf];
+   const double dt2=double(mDt)*mDt/cof;
+   sw4_interface::CartesianSide fine(Uf,Unextf,Bf,Muf,Lambdaf,Rhof,
+       m_sg_str_x[gf],m_sg_str_y[gf],kf,kf+1,
+       m_iStartInt[gf],m_iEndInt[gf],m_jStartInt[gf],m_jEndInt[gf],
+       double(m_sbop[0])/hf,dt2*m_ghcof[0]/hf/hf);
+   sw4_interface::CartesianSide coarse(Uc,Unextc,Bc,Muc,Lambdac,Rhoc,
+       m_sg_str_x[gc],m_sg_str_y[gc],1,0,
+       m_iStartInt[gc],m_iEndInt[gc],m_jStartInt[gc],m_jEndInt[gc],
+       double(m_sbop[0])/hc,dt2*m_ghcof[0]/hc/hc);
+   int iterations=0;
+   const double residual=sw4_interface::solve_cartesian(fine,coarse,m_ppadding,
+       m_neighbor,m_cartesian_communicator,m_cirelfact,m_citol,m_cimaxiter,iterations);
+   if (!(residual<=m_citol) && proc_zero())
+      cout << "EW::consintp, Warning, no convergence. err = " << residual << " tol= " << m_citol << endl;
+   if (mVerbose>=4 && proc_zero())
+      cout << "EW::consintp, no of iterations= " << iterations << " Jac iteration error= " << residual << endl;
+   fine.store(Uf,kf+1);
+   coarse.store(Uc,0);
+   return;
+#endif
+
   SW4_MARK_FUNCTION;
   // At boundaries to the left and right, at least three ghost points are
   // required e.g., domain in i-direction:   i=-2,-1,0,1,2,...,Ni,Ni+1,Ni+2,Ni+3

@@ -1061,8 +1061,13 @@ void Sarray::save_to_disk(const char* fname) {
 }
 
 //-----------------------------------------------------------------------
-void Sarray::assign(const float* ar, int corder) {
-  std::cout << "WARNING:: Float version of Sarray::assign not offloaded \n";
+// The ordered wavefield and boundary buffers use the solver's scalar type.
+#ifdef SW4_SINGLE_PRECISION
+using OtherPrecision = double;
+#else
+using OtherPrecision = float;
+#endif
+void Sarray::assign(const OtherPrecision* ar, int corder) {
   if (corder == m_corder || corder == -1) {
     // Both arrays in the same order
 #pragma omp parallel for
@@ -1090,7 +1095,7 @@ void Sarray::assign(const float* ar, int corder) {
 }
 
 //-----------------------------------------------------------------------
-void Sarray::assign(const double* ar, int corder) {
+void Sarray::assign(const float_sw4* ar, int corder) {
   SW4_MARK_FUNCTION;
   if (corder == m_corder || corder == -1) {
     // Both arrays in the same order

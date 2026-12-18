@@ -33,6 +33,7 @@
 #include <sstream>
 
 #include "version.h"
+#include "sw4.h"
 
 using namespace std;
 std::string compiler_options();
@@ -68,6 +69,7 @@ std::string getVersionInfo() {
       << "  Compiled on: " << when << std::endl
       << "  By user:     " << madeby << std::endl
       << "  Machine:     " << hostname << std::endl
+      << "  Wavefield scalar size: " << sizeof(float_sw4) << " bytes" << std::endl
       << "  Compiler:    " << compiler << std::endl
       << "  3rd party include dir: " << incdir
       << ", and library dir: " << libdir << std::endl

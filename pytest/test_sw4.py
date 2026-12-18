@@ -8,6 +8,8 @@ from pathlib import Path
 
 import fp32_matched
 
+import level2_fp32
+
 #----(Currently not used)--------------------------------------------
 def run_checks(checks):
     fail = False
@@ -226,9 +228,12 @@ def guess_mpi_cmd(mpi_tasks, omp_threads, cpu_allocation, verbose):
     return mpirun_cmd
 
 #------------------------------------------------
-def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mpi_tasks=0, omp_threads=0, cpu_allocation="", verbose=False, usehdf5=False, fp32_reference=None):
+def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mpi_tasks=0, omp_threads=0, cpu_allocation="", verbose=False, usehdf5=False, fp32_anchor=None, fp32_reference=None):
 
     assert sys.version_info >= (3,5) # named tuples in Python version >=3.3
+
+    if fp32_anchor is not None:
+        fp32_anchor = os.path.abspath(fp32_anchor)
 
     sep = '/'
     if pytest_dir == "none":
@@ -393,6 +398,19 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                 #print('Test #', num_test, 'output dirs: local case_dir =', case_dir, 'ref_result =', ref_result)
 
 
+                try:
+                    fp32_config = level2_fp32.case_config(
+                        test_dir, test_case, sw4_exe, pytest_dir, case_dir + '.out', fp32_anchor
+                    )
+                    angles = (level2_fp32.station_angles(fp32_config[1])
+                              if fp32_config is not None and (test_dir, test_case) == level2_fp32.LOH1_CASE
+                              else None)
+                except (OSError, ValueError, KeyError, TypeError) as exc:
+                    print('Test #', num_test, 'Input file:', test_case, 'FAILED')
+                    print('Invalid FP32 comparison provenance: {}'.format(exc))
+                    num_fail += 1
+                    continue
+
                 fp32_case = False
                 matched_log = Path(case_dir + '.out')
                 if matched_case:
@@ -430,7 +448,7 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                             break;
                     sw4_stdout_file_tmp.close()
                     if success == True:
-                        success = verify_hdf5.verify(pytest_dir, 1e-5)
+                        success = verify_hdf5.verify(pytest_dir, 1e-5, angles)
                 elif result_file == 'hdf5-sfile.log' or result_file == 'hdf5-restart.log':
                     import verify_hdf5
                     success = True
@@ -445,6 +463,10 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                         success = verify_hdf5.verify_sac_image(pytest_dir, 1e-5)
                 elif result_file == 'energy.log':
                     success = compare_energy(case_dir + sep + result_file, 1e-10, verbose)
+                elif fp32_config is not None and (test_dir, test_case) == level2_fp32.REFINE_CASE:
+                    success = level2_fp32.compare_refine_att(
+                        ref_result, case_dir + sep + result_file, fp32_config[1]["fp64_attenuation"]
+                    )
                 else:
                     # compare output with reference result (always compare the last line)
                     success = compare_one_line(ref_result , case_dir + sep + result_file, 1e-5, 1e-10, -1, verbose)
@@ -490,6 +512,8 @@ if __name__ == "__main__":
     parser.add_argument("-p", "--pytest_dir", help="full path to the directory of pytest (/path/sw4/pytest)", default="none")
     parser.add_argument("-u", "--usehdf5", type=int, choices=[0, 1, 2, 3, 4], help="run HDF5 tests with, 0 no HDF5, 1 first HDF5 case, 2 second case,..., 4 all cases")
     parser.add_argument("-A","--cpu_allocation", help="name of cpu bank/allocation",default="")
+    parser.add_argument("--fp32-anchor", metavar="JSON",
+                        help="use an explicitly registered FP32/FP64 build pair")
     parser.add_argument("--fp32-reference", metavar="DIRECTORY",
                         help="Use reviewed, matched FP64 outputs for selected FP32 checks")
     args = parser.parse_args()
@@ -527,6 +551,6 @@ if __name__ == "__main__":
         #print("cpu_allocation specified=", args.cpu_allocation)
         cpu_allocation=args.cpu_allocation
 
-    if not main_test(sw4_exe_dir, pytest_dir, testing_level, mpi_tasks, omp_threads, cpu_allocation, verbose, usehdf5, fp32_reference=args.fp32_reference):
+    if not main_test(sw4_exe_dir, pytest_dir, testing_level, mpi_tasks, omp_threads, cpu_allocation, verbose, usehdf5, args.fp32_anchor, fp32_reference=args.fp32_reference):
         print("test_sw4 was unsuccessful")
         sys.exit(-1)

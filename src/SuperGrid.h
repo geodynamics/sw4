@@ -54,8 +54,8 @@ class SuperGrid {
   bool m_left, m_right;
   float_sw4 m_x0, m_x1, m_width, m_trans_width, m_const_width;
   float_sw4 m_epsL, m_tw_omega;
-  float_sw4 Psi0(float_sw4 xi) const;
-  float_sw4 PsiAux(float_sw4 x) const;
+  double Psi0(double xi) const;
+  double PsiAux(float_sw4 x) const;
   float_sw4 PsiDamp(float_sw4 x) const;
   float_sw4 linTaper(float_sw4 x) const;
 };

@@ -1,3 +1,8 @@
+#ifdef SW4_SINGLE_PRECISION
+#define SW4_REAL real(c_float)
+#else
+#define SW4_REAL real(c_double)
+#endif
 !-----------------------------------------------------------------------
 subroutine memvar_pred_fort( ifirst, ilast, jfirst, jlast, kfirst, klast, alp, alm, u, omega, dt, domain ) bind(c)
 
@@ -10,18 +15,19 @@ subroutine memvar_pred_fort( ifirst, ilast, jfirst, jlast, kfirst, klast, alp, a
   !***********************************************************************      
 
   ! AP: this routine implementes the 2nd order predictor step for evolving the memory variables
+  use iso_c_binding, only: c_float, c_double
   implicit none
 
   integer, value:: ifirst, ilast, jfirst, jlast, kfirst, klast, domain
 
-  real*8 ::alp(3,ifirst:ilast,jfirst:jlast,kfirst:klast)
-  real*8 ::alm(3,ifirst:ilast,jfirst:jlast,kfirst:klast)
-  real*8 :: u(3,ifirst:ilast,jfirst:jlast,kfirst:klast)
-  real*8, value:: omega, dt
+  SW4_REAL ::alp(3,ifirst:ilast,jfirst:jlast,kfirst:klast)
+  SW4_REAL ::alm(3,ifirst:ilast,jfirst:jlast,kfirst:klast)
+  SW4_REAL :: u(3,ifirst:ilast,jfirst:jlast,kfirst:klast)
+  SW4_REAL, value:: omega, dt
 
 ! local variables
   integer :: i, j, k, c, k1, k2
-  real*8 ::dto, icp, cm
+  SW4_REAL ::dto, icp, cm
 
   dto = dt*omega
 
@@ -67,20 +73,21 @@ subroutine memvar_corr_fort( ifirst, ilast, jfirst, jlast, kfirst, klast, alp, a
   ! AP Apr. 3, 2017: corrector step for updating memory variables
   ! AP June 14, 2017: make corrector step independent of predictor step to simplify
   ! the mesh refinement algorithm
+  use iso_c_binding, only: c_float, c_double
   implicit none
-  real*8 i6
+  SW4_REAL i6
   parameter( i6=1d0/6 )
   integer, value:: ifirst, ilast, jfirst, jlast, kfirst, klast, domain
   integer i, j, k, c
   integer k1, k2
 
-  real*8, value:: omega, dt
-  real*8 dto, icp, cm, co
-  real*8 up(3,ifirst:ilast,jfirst:jlast,kfirst:klast)
-  real*8  u(3,ifirst:ilast,jfirst:jlast,kfirst:klast)
-  real*8 um(3,ifirst:ilast,jfirst:jlast,kfirst:klast)
-  real*8 alp(3,ifirst:ilast,jfirst:jlast,kfirst:klast) 
-  real*8 alm(3,ifirst:ilast,jfirst:jlast,kfirst:klast)
+  SW4_REAL, value:: omega, dt
+  SW4_REAL dto, icp, cm, co
+  SW4_REAL up(3,ifirst:ilast,jfirst:jlast,kfirst:klast)
+  SW4_REAL  u(3,ifirst:ilast,jfirst:jlast,kfirst:klast)
+  SW4_REAL um(3,ifirst:ilast,jfirst:jlast,kfirst:klast)
+  SW4_REAL alp(3,ifirst:ilast,jfirst:jlast,kfirst:klast) 
+  SW4_REAL alm(3,ifirst:ilast,jfirst:jlast,kfirst:klast)
 
   dto = dt*omega
 
@@ -129,21 +136,22 @@ subroutine memvar_corr_fort_wind( ifirst, ilast, jfirst, jlast, kfirst, klast, a
   ! AP Apr. 3, 2017: corrector step for updating memory variables
   ! AP June 14, 2017: make corrector step independent of predictor step to simplify
   ! the mesh refinement algorithm
+  use iso_c_binding, only: c_float, c_double
   implicit none
-  real*8 i6
+  SW4_REAL i6
   parameter( i6=1d0/6 )
   integer, value:: ifirst, ilast, jfirst, jlast, kfirst, klast, domain
   integer, value:: d1b, d1e, d2b, d2e, d3b, d3e;
   integer i, j, k, c
   integer k1, k2
 
-  real*8, value:: omega, dt
-  real*8 dto, icp, cm, co
-  real*8 up(3,d1b:d1e, d2b:d2e, d3b:d3e)
-  real*8  u(3,d1b:d1e, d2b:d2e, d3b:d3e);
-  real*8 um(3,d1b:d1e, d2b:d2e, d3b:d3e);
-  real*8 alp(3,ifirst:ilast,jfirst:jlast,kfirst:klast) ! different sizes here
-  real*8 alm(3,d1b:d1e, d2b:d2e, d3b:d3e)
+  SW4_REAL, value:: omega, dt
+  SW4_REAL dto, icp, cm, co
+  SW4_REAL up(3,d1b:d1e, d2b:d2e, d3b:d3e)
+  SW4_REAL  u(3,d1b:d1e, d2b:d2e, d3b:d3e);
+  SW4_REAL um(3,d1b:d1e, d2b:d2e, d3b:d3e);
+  SW4_REAL alp(3,ifirst:ilast,jfirst:jlast,kfirst:klast) ! different sizes here
+  SW4_REAL alm(3,d1b:d1e, d2b:d2e, d3b:d3e)
 
   dto = dt*omega
 

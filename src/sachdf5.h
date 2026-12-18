@@ -58,6 +58,7 @@ int openWriteData(hid_t loc, const char *name, hid_t type_id, void *data,
                   int ndim, hsize_t *start, hsize_t *count, int total_npts,
                   float btime, float cmpinc, float cmpaz, bool isIncAzWritten,
                   bool isLast);
+bool readReceiverUTC(hid_t file, int utc[7]);
 int readAttrStr(hid_t loc, const char *name, char *str);
 int readAttrInt(hid_t loc, const char *name, int *data);
 int readAttrFloat(hid_t loc, const char *name, float *data);

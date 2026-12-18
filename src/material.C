@@ -313,14 +313,15 @@ void EW::check_materials() {
       maxC_hat = sqrt(maxC_hat);
 
       // communicate min & max
-      MPI_Allreduce(&minCs, &mins[0], 1, MPI_DOUBLE, MPI_MIN,
+      MPI_Allreduce(MPI_IN_PLACE, &minCs, 1, MPI_DOUBLE, MPI_MIN,
                     m_cartesian_communicator);
-      MPI_Allreduce(&maxCs, &maxs[0], 1, MPI_DOUBLE, MPI_MAX,
+      MPI_Allreduce(MPI_IN_PLACE, &maxCs, 1, MPI_DOUBLE, MPI_MAX,
                     m_cartesian_communicator);
-      MPI_Allreduce(&minC_hat, &mins[1], 1, MPI_DOUBLE, MPI_MIN,
+      MPI_Allreduce(MPI_IN_PLACE, &minC_hat, 1, MPI_DOUBLE, MPI_MIN,
                     m_cartesian_communicator);
-      MPI_Allreduce(&maxC_hat, &maxs[1], 1, MPI_DOUBLE, MPI_MAX,
+      MPI_Allreduce(MPI_IN_PLACE, &maxC_hat, 1, MPI_DOUBLE, MPI_MAX,
                     m_cartesian_communicator);
+       mins[0]=minCs; maxs[0]=maxCs; mins[1]=minC_hat; maxs[1]=maxC_hat;
       // printout results
       if (mVerbose >= 2 && proc_zero()) {
         printf(
