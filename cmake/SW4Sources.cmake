@@ -90,7 +90,7 @@ set(SW4_RAJA_SOURCES
   src/tw_ani_stiff.f90
   src/tw_aniso_force.f
   src/tw_aniso_force_tt.f
-  src/updatememvar.f90
+  src/updatememvar.F90
   src/addmemvarforcing2.C
   src/addsg4wind.f90
   src/consintp.C

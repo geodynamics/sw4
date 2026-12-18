@@ -902,7 +902,7 @@ if( m_sacFormat || m_hdf5Format)
         << filePrefix.str();
 
     string xfield, yfield, zfield, xyfield, xzfield, yzfield, yxfield, zxfield, zyfield;
-     const bool geographic=!m_xyzcomponent && (m_mode==Displacement || m_mode==Velocity);
+     const bool geographic=!m_xyzcomponent && sw4::receiver_vector(m_mode);
      const float azimx=geographic ? 90.f:m_x_azimuth;
      const float azimy=geographic ? 0.f:m_x_azimuth+90;
      const float updownang=geographic ? 0.f:180.f;
@@ -1337,7 +1337,7 @@ void TimeSeries::write_hdf5_format(int npts, hid_t grp, float* y, float btime,
 
   if (is_debug) {
     printf("dset %s, start=%llu, count=%llu, write_npts=%d, nptswritten=%d\n",
-           var, start, count, write_npts, m_nptsWritten);
+           var, static_cast<unsigned long long>(start), static_cast<unsigned long long>(count), write_npts, m_nptsWritten);
     fflush(stdout);
   }
 
@@ -1397,7 +1397,7 @@ write_hdf5_format(int npts, hid_t grp, float *y, float btime, float dt, char *va
   count = (hsize_t)(write_npts - m_nptsWritten);
 
   if (is_debug) {
-    printf("dset %s, start=%llu, count=%llu, write_npts=%d, nptswritten=%d\n", var, start, count, write_npts, m_nptsWritten);
+    printf("dset %s, start=%llu, count=%llu, write_npts=%d, nptswritten=%d\n", var, static_cast<unsigned long long>(start), static_cast<unsigned long long>(count), write_npts, m_nptsWritten);
     fflush(stdout);
   }
 

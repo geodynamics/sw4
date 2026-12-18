@@ -1654,11 +1654,16 @@ for( int k = 0 ; k < m_nk ; k++ )
 }
 
 //-----------------------------------------------------------------------
-void Sarray::assign( const float* ar, int corder )
+// The ordered wavefield and boundary buffers use the solver's scalar type.
+#ifdef SW4_SINGLE_PRECISION
+using OtherPrecision = double;
+#else
+using OtherPrecision = float;
+#endif
+void Sarray::assign(const OtherPrecision* ar, int corder)
 {
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-std::cout << "WARNING:: Float version of Sarray::assign not offloaded \n";
 
 #else // SW4 backend
 #endif // SW4 backend
@@ -1692,7 +1697,7 @@ if( corder == m_corder || corder == -1 )
 }
 
 //-----------------------------------------------------------------------
-void Sarray::assign( const double* ar, int corder )
+void Sarray::assign(const float_sw4* ar, int corder)
 {
 
 #if defined(SW4_USE_RAJA) // SW4 backend

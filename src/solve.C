@@ -31,9 +31,10 @@
 // # You should have received a copy of the GNU General Public License
 // # along with this program; if not, write to the Free Software
 // # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307, USA
+#include "sw4.h"
 #ifdef SW4_USE_CMEM
-__constant__ double cmem_acof[384];
-__constant__ double cmem_acof_no_gp[384];
+__constant__ float_sw4 cmem_acof[384];
+__constant__ float_sw4 cmem_acof_no_gp[384];
 #endif
 #include <map>
 #include <sstream>
@@ -63,7 +64,7 @@ __constant__ double cmem_acof_no_gp[384];
 bool StatMachineBase::ProfilerOn(false);
 #endif
 
-void check_ghcof_no_gp(double* ghcof_no_gp);
+void check_ghcof_no_gp(float_sw4* ghcof_no_gp);
 void curvilinear4sgwind(int, int, int, int, int, int, int, int, float_sw4*,
                         float_sw4*, float_sw4*, float_sw4*, float_sw4*,
                         float_sw4*, int*, float_sw4*, float_sw4*, float_sw4*,
@@ -80,9 +81,9 @@ void EW::solve(vector<Source*>& a_Sources, vector<TimeSeries*>& a_TimeSeries,
 #ifdef SW4_USE_CMEM
   // std::cout<<"Copying acof to constant device memory\n";
   SW4_CheckDeviceError(
-      cudaMemcpyToSymbol(cmem_acof, m_acof, 384 * sizeof(double)));
+      cudaMemcpyToSymbol(cmem_acof, m_acof, sizeof(cmem_acof)));
   SW4_CheckDeviceError(
-      cudaMemcpyToSymbol(cmem_acof_no_gp, m_acof_no_gp, 384 * sizeof(double)));
+      cudaMemcpyToSymbol(cmem_acof_no_gp, m_acof_no_gp, sizeof(cmem_acof_no_gp)));
 #endif
 #ifdef _OPENMP
   // if (omp_pause_resource_all(omp_pause_hard)) {
@@ -1568,6 +1569,13 @@ SW4_MARK_BEGIN("TIME_STEPPING");
 
 #else // SW4 backend
 #endif // SW4 backend
+
+#ifdef SW4_SINGLE_PRECISION
+  // Reference the cycle number to preserve the sampling clock over long runs.
+  // A checkpoint can supply a start time offset from the current input deck.
+  const double clockOffset=double(t)-static_cast<float_sw4>(
+      double(mTstart)+double(beginCycle-1)*mDt);
+#endif
 for( int currentTimeStep = beginCycle; currentTimeStep <= mNumberOfTimeSteps[event]; currentTimeStep++)
   {
 
@@ -2335,8 +2343,11 @@ if( m_checkfornan )
     //      }
 
 // increment time
-
-t += mDt;
+#ifdef SW4_SINGLE_PRECISION
+    t=static_cast<float_sw4>(clockOffset+double(mTstart)+double(currentTimeStep)*mDt);
+#else
+    t += mDt;
+#endif
 
 // periodically, print time stepping info to stdout
     printTime( currentTimeStep, t, currentTimeStep == mNumberOfTimeSteps[event] );
@@ -4530,7 +4541,7 @@ icb = m_iStartInt[gc];
 
    nkf = m_global_nz[gf];
 
-   float_sw4 l2err=0, l2err_global=0;
+   double l2err=0, l2err_global=0;
 
 // for i=2*ic-1 and j=2*jc-1: Enforce continuity of displacements and normal stresses along the interface
    for( int jc= jcb ; jc <= jce ; jc++ )
@@ -10319,7 +10330,7 @@ void EW::addtoPseudoHessian( vector<Sarray>& Um, vector<Sarray>& U, vector<Sarra
 }
 #if defined(SW4_USE_RAJA) // SW4 backend
 }
-void check_ghcof_no_gp(double* ghcof_no_gp) {
+void check_ghcof_no_gp(float_sw4* ghcof_no_gp) {
 #ifdef SW4_GHCOF_NO_GP_IS_ZERO
   for (int i = 0; i < 6; i++)
     if (ghcof_no_gp[i] != 0.0) {

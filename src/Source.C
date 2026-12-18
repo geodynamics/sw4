@@ -118,9 +118,9 @@ template<class T> void free_source_parameters(T* data)
 Source::Source(EW *a_ew,
                float_sw4 frequency,
                float_sw4 t0,
-               float_sw4 x0,
-               float_sw4 y0,
-               float_sw4 z0,
+               double x0,
+               double y0,
+               double z0,
                float_sw4 Mxx,
                float_sw4 Mxy,
                float_sw4 Mxz,
@@ -253,7 +253,7 @@ mX0, mY0, mZ0, m_i0, m_j0, m_k0, m_grid);
 
 //-----------------------------------------------------------------------
 Source::Source(EW *a_ew, float_sw4 frequency, float_sw4 t0,
-               float_sw4 x0, float_sw4 y0, float_sw4 z0,
+               double x0, double y0, double z0,
                float_sw4 Fx,
                float_sw4 Fy,
                float_sw4 Fz,
@@ -355,19 +355,19 @@ if( mNpar > 0 )
 }
 
 //-----------------------------------------------------------------------
-float_sw4 Source::getX0() const
+double Source::getX0() const
 {
   return mX0;
 }
 
 //-----------------------------------------------------------------------
-float_sw4 Source::getY0() const
+double Source::getY0() const
 {
   return mY0;
 }
 
 //-----------------------------------------------------------------------
-float_sw4 Source::getZ0() const
+double Source::getZ0() const
 {
   return mZ0;
 }
@@ -3484,9 +3484,9 @@ SYNC_STREAM;
    if( gradient )
       nrhs = 4;
 
-   float_sw4* a_ = new float_sw4[ncond*125];
+   double* a_ = new double[ncond*125];
    int ldb = ncond > 125? ncond:125;
-   float_sw4* b_ = new float_sw4[ldb*nrhs];
+   double* b_ = new double[ldb*nrhs];
    //   float_sw4* x_ = new float_sw4[125];
 
    //   std::cout << "SOURCE at interface, g= " << g << " (ic,jc,kc)= " << ic <<
@@ -3643,7 +3643,7 @@ SYNC_STREAM;
          Sarray zfa(icf-7,icf+7,jcf-7,jcf+7,Nzf-5,Nzf);
          Sarray Jfa(icf-7,icf+7,jcf-7,jcf+7,Nzf-5,Nzf);
          a_EW->m_gridGenerator->generate_z_and_j( a_EW, gf, zfa, Jfa );
-         float_sw4* _mom_f=new double[15*15*ncond];
+         float_sw4* _mom_f=new float_sw4[15*15*ncond];
 #define mom_f(c,i,j) _mom_f[(c-1)+ncond*(i-icf+7)+15*ncond*(j-jcf+7)]
          for( int j=jcf-7 ; j<= jcf+7 ; j++ )
             for( int i=icf-7 ; i<= icf+7 ; i++ )
@@ -3902,7 +3902,7 @@ int ssize=125, one=1, info=0, nb=20;
 
 #endif // SW4 backend
 int lwork=ncond+ncond*nb;
-   float_sw4* work = new float_sw4[lwork];
+   double* work = new double[lwork];
    F77_FUNC(dgels,DGELS)( tr, ncond, ssize, nrhs, a_, ncond, b_, ldb,
                           work, lwork, info );
    delete[] work;
@@ -4172,9 +4172,9 @@ SYNC_STREAM;
       if( gradient )
          nrhs = 4;
 
-      float_sw4* a_ = new float_sw4[ncond*125];
+      double* a_ = new double[ncond*125];
       int ldb = ncond > 125? ncond:125;
-      float_sw4* b_ = new float_sw4[ldb*nrhs];
+      double* b_ = new double[ldb*nrhs];
    //   float_sw4* x_ = new float_sw4[125];
 
    //   std::cout << "SOURCE at interface, g= " << g << " (ic,jc,kc)= " << ic <<
@@ -4481,7 +4481,7 @@ int ssize=125, one=1, info=0, nb=20;
 
 #endif // SW4 backend
 int lwork=ncond+ncond*nb;
-   float_sw4* work = new float_sw4[lwork];
+   double* work = new double[lwork];
    F77_FUNC(dgels,DGELS)( tr, ncond, ssize, nrhs, a_, ncond, b_, ldb,
                           work, lwork, info );
    delete[] work;

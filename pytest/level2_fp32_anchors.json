@@ -1,0 +1,176 @@
+{
+  "inputs": {
+    "reference/meshrefine/refine-att-1.in": "9d76ce4e57a433c71042d319e1286303af161b10ff68359631653c02d09f4010",
+    "reference/meshrefine/refine-att-1/TwilightErr.txt": "217788e0bef937ae55ab86c794aeb8bb9bb62c035e6f971b428eafb9ed0547d8",
+    "reference/hdf5/loh1-h100-mr-hdf5-1.in": "2e76d5ef18d2aa7e923c1fa4b4a175acb3536c5e5d5cee115a90931e86ba01f4",
+    "hdf5/stations.h5": "bb45c47439fd06fe7c0a0a4fd5aed863c68a16385896127b82605b1a06fdddfb",
+    "hdf5/loh1-h100-mr-1/sta01.txt": "2e164077be870a683375d0b2222dfc4c2ea28ee76ac2c9c2a356555efbe8dc0e",
+    "hdf5/loh1-h100-mr-1/sta02.txt": "e6bfbdae8aa539b40abf34379af36e32a948b598512ce0c1f9d45c6157531972",
+    "hdf5/loh1-h100-mr-1/sta03.txt": "8fb678eb7cdb49ea0a14beac786657ce6f6ffda8fc6a180fe1af4cf582146d75",
+    "hdf5/loh1-h100-mr-1/sta04.txt": "a79b5c1dcbf9ebe128dd516ee53dd4d7c1ed8fbc37e013a1d408a5d47a4c5459",
+    "hdf5/loh1-h100-mr-1/sta05.txt": "d2ccc3763946ffb2c737f9c90a331302ff0285c6bed70fb629684730bfcb43e0",
+    "hdf5/loh1-h100-mr-1/sta06.txt": "b0ab98195de2ada1525759ef8d644bf16c7d6a443e4482e9d03900c727dcad94",
+    "hdf5/loh1-h100-mr-1/sta07.txt": "8b2415ee4608e8b5eb350cbca8f3467b51e0807c4ee6ad8946ea57025296a073",
+    "hdf5/loh1-h100-mr-1/sta08.txt": "46d66aa4f243ff5d3fae74f8649256f575019eb4b989740dd7e5be06afe9dcad",
+    "hdf5/loh1-h100-mr-1/sta09.txt": "254a59d5155677f995db160f820a3ce680646179e6f2b1606b1d7437fb35b82d",
+    "hdf5/loh1-h100-mr-1/sta10.txt": "0776ba853a75e303c9456337b057bec5365b6948ebbbc860028835dabd52284f",
+    "hdf5/loh1-h100-mr-1/surf.cycle=268.z=0.mag.sw4img": "b23669f228c91045b5027921f8ccbdf725c805ffaab68e767ab4f759348adfb8",
+    "hdf5/loh1-h100-mr-1/ver.cycle=268.y=15000.uy.sw4img": "fad56542edee3290934812bc5945868da29e22c8e80fb1871b1088513aef1a0a"
+  },
+  "configurations": {
+    "cpu": {
+      "job": 63124059,
+      "ranks": 8,
+      "fp64_attenuation": [
+        0.00015564284,
+        0.0003900469,
+        0.99882018
+      ],
+      "single_sha256": "e4321340e584da266263e8e92b1e05b9326105054cd9bc2fab7418e2721f3b19",
+      "build_inputs_sha256": "ca2db97f3179f0540a8e9876e94233eecb773426b82aba109a85123f7ce13b64",
+      "double_sha256": "671a77b4131e320eac261ad523886d8156c5f26852ec9389f0f78c349da74db5",
+      "station_angles": [
+        [
+          90,
+          0
+        ],
+        [
+          90,
+          90
+        ],
+        [
+          180,
+          0
+        ]
+      ]
+    },
+    "raja": {
+      "job": 63077020,
+      "ranks": 1,
+      "fp64_attenuation": [
+        0.00015564235,
+        0.00039004757,
+        0.99882018
+      ],
+      "single_sha256": "d23ad334a55fb31d2976fbaa54a4d160eedb9b17bd46862ee31f2d5cdb00da7f",
+      "build_inputs_sha256": "d179ec472e0ac726b010e15eab8d4be17da2ae0d9ed3d4bac7baf0a0386448c2",
+      "double_sha256": "6681efb0c3b29c76af80b6263a4ae7a9d716e2966b9f900ebffcfdc55ffa2cfc",
+      "station_angles": [
+        [
+          0,
+          90
+        ],
+        [
+          90,
+          90
+        ],
+        [
+          0,
+          180
+        ]
+      ]
+    },
+    "unified-cpu": {
+      "job": 63124059,
+      "ranks": 8,
+      "fp64_attenuation": [
+        0.00015564284,
+        0.0003900469,
+        0.99882018
+      ],
+      "single_sha256": "eb7e30a4df79994245897df9ea241f267f3f25123f81df42c07c8cb83fcc5aff",
+      "build_inputs_sha256": "616f5b35e68f804c3aaeaeba753acf3e80bf9441cd8f2aefe5e28733c8040cd0",
+      "double_sha256": "5c94ad9056775c5c0c19d9bf723e1c9649cf0c00c58bdc58a5def3538e8fb712",
+      "station_angles": [
+        [
+          0,
+          90
+        ],
+        [
+          90,
+          90
+        ],
+        [
+          0,
+          180
+        ]
+      ]
+    },
+    "unified-cuda": {
+      "job": 63124110,
+      "ranks": 1,
+      "fp64_attenuation": [
+        0.00015564235,
+        0.00039004757,
+        0.99882018
+      ],
+      "single_sha256": "555c84d0eb9c2dc13d59885267c49de6be6f84866abebc9893211938eb61486d",
+      "build_inputs_sha256": "616f5b35e68f804c3aaeaeba753acf3e80bf9441cd8f2aefe5e28733c8040cd0",
+      "double_sha256": "70ad85b72b23964a9f7295ed0972ba1acf11f2016a6ec8df6d9cebcb69a70b79",
+      "station_angles": [
+        [
+          0,
+          90
+        ],
+        [
+          90,
+          90
+        ],
+        [
+          0,
+          180
+        ]
+      ]
+    },
+    "raja-hip": {
+      "job": 6185594,
+      "ranks": 1,
+      "fp64_attenuation": [
+        0.00015564235,
+        0.00039004757,
+        0.99882018
+      ],
+      "single_sha256": "334b2041ae74db51bb5be4b338661edc4fdc82b969f0ab87d6f93b78b65bed58",
+      "double_sha256": "0c1c2766a422f81686c3b21bfc120ce1de51bc041346d8f25114e469d5dfdbf6",
+      "station_angles": [
+        [
+          0,
+          90
+        ],
+        [
+          90,
+          90
+        ],
+        [
+          0,
+          180
+        ]
+      ]
+    },
+    "unified-hip": {
+      "job": 6186769,
+      "ranks": 1,
+      "fp64_attenuation": [
+        0.00015564235,
+        0.00039004757,
+        0.99882018
+      ],
+      "single_sha256": "14d92d221b79d9b940c22362b388035879e81e6047eaa3dac0186d7339c6f2b3",
+      "double_sha256": "71be17f1bdc6b620639145e20133facf454a141f960443efebaff6837757f2e6",
+      "station_angles": [
+        [
+          0,
+          90
+        ],
+        [
+          90,
+          90
+        ],
+        [
+          0,
+          180
+        ]
+      ]
+    }
+  }
+}

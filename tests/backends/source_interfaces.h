@@ -44,7 +44,7 @@ static int sw4_check_source_interfaces(EW& ew)
          for(bool moment: {false,true}) {
             const int channels=moment ? 6:3,n=64;
             const double dt=.01,start=.25;
-            std::vector<double> raw(channels*(n+1));
+            std::vector<float_sw4> raw(channels*(n+1));
             for(int c=0;c<channels;++c) {
                raw[c*(n+1)]=start;
                for(int t=0;t<n;++t) raw[c*(n+1)+1+t]=c+1;
@@ -70,7 +70,7 @@ static int sw4_check_source_interfaces(EW& ew)
                double weight=h*h*h;
                if(pk<=4) weight*=norm[pk-1];
                else if(pk>=nz-3) weight*=norm[nz-pk];
-               double force[3]; point->getFxyz(start+.2,force);
+               float_sw4 force[3]; point->getFxyz(start+.2,force);
                const double offset[]={(point->m_i0-1)*h-source_x,(point->m_j0-1)*h-source_y,
                   (pk-1)*h+ew.m_zmin[pg]-z};
                for(int c=0;c<3;++c) {

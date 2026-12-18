@@ -16,7 +16,7 @@ static std::vector<double> forcing(EW& ew, Source& source, double time, bool mom
    double local[9]={}, total[9]={};
    for (auto point: points)
    {
-      double f[3]; point->getFxyz(time,f);
+      float_sw4 f[3]; point->getFxyz(time,f);
       const double h=ew.mGridSize[point->m_grid];
       const double offset[3]={(point->m_i0-1)*h-source.getX0(),
                              (point->m_j0-1)*h-source.getY0(),
@@ -35,7 +35,8 @@ static void check(EW& ew, int channels, bool filtered)
    const int n=64;
    const double dt=.01, start=.25;
    const timeDep kind=channels==6 ? iDiscrete6moments : channels==3 ? iDiscrete3forces : iDiscrete;
-   std::vector<double> raw(channels*(n+1)), expected;
+   std::vector<float_sw4> raw(channels*(n+1));
+   std::vector<double> expected;
    for(int c=0;c<channels;++c)
    {
       raw[c*(n+1)]=start;
@@ -59,7 +60,7 @@ static void check(EW& ew, int channels, bool filtered)
    const int extent=n+2*padding;
    for(int c=0;c<channels;++c)
    {
-      std::vector<double> signal(extent,0);
+      std::vector<float_sw4> signal(extent,0);
       std::copy(raw.begin()+c*(n+1)+1,raw.begin()+(c+1)*(n+1),signal.begin()+padding);
       if(filtered) filter.evaluate(extent,signal.data(),signal.data());
       expected.insert(expected.end(),signal.begin(),signal.end());

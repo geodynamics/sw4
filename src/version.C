@@ -32,11 +32,13 @@
 #if defined(SW4_USE_RAJA) // SW4 backend
 #else // SW4 backend
 #include "version.h"
+#include "sw4.h"
 #endif // SW4 backend
 #include <sstream>
 
 #if defined(SW4_USE_RAJA) // SW4 backend
 #include "version.h"
+#include "sw4.h"
 
 #else // SW4 backend
 #endif // SW4 backend
@@ -74,6 +76,7 @@ namespace ewversion
                   << "  Compiled on: " << when << std::endl
                   << "  By user:     " << madeby << std::endl
                   << "  Machine:     " << hostname << std::endl
+                  << "  Wavefield scalar size: " << sizeof(float_sw4) << " bytes" << std::endl
                   << "  Compiler:    " << compiler << std::endl
                   << "  3rd party include dir: " << incdir << ", and library dir: " << libdir << std::endl
 

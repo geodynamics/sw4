@@ -141,10 +141,79 @@ def read_essi(fname):
     return data0, data1, data2
 
 
-def verify(pytest_dir, tolerance):
-    ref_dir = pytest_dir + '/hdf5/loh1-h100-mr-1/'
-    hdf5_dir = os.getcwd() + '/loh1-h100-mr-1-hdf5/'
-    verify = True
+def compare_loh1_fp32_velocity(reference, samples):
+    """Compare one 269-sample LOH1 velocity component in m/s."""
+    reference = np.asarray(reference, dtype=np.float64)
+    samples = np.asarray(samples, dtype=np.float64)
+    if reference.shape != (269,) or samples.shape != reference.shape:
+        return False
+    residual = samples - reference
+    if not np.isfinite(reference).all() or not np.isfinite(residual).all():
+        return False
+    return _loh1_fp32_velocity_limits(
+        np.linalg.norm(residual), np.linalg.norm(reference),
+        np.max(np.abs(reference)), np.max(np.abs(residual)),
+        np.max(np.abs(residual[242:])),
+    )
+
+
+def _loh1_fp32_velocity_limits(error_l2, reference_l2, peak, worst, tail):
+    # A zero reference cannot use a relative comparison.
+    if peak == 0:
+        return worst <= 1e-5
+    return (
+        error_l2 <= 1e-5 * reference_l2
+        and worst <= 1e-5 * peak
+        and worst <= 1e-4
+        and tail <= 1e-5
+    )
+
+
+def _verify_loh1_fp32_stations(pytest_dir, ref_dir, hdf5_dir, tolerance, angles):
+    names = {"sta{:02}".format(i) for i in range(1, 11)}
+    try:
+        with h5py.File(hdf5_dir + 'sta.h5', 'r') as output, h5py.File(
+            os.path.join(pytest_dir, 'hdf5/stations.h5'), 'r'
+        ) as template:
+            if (
+                {name for name in output if isinstance(output[name], h5py.Group)} != names
+                or output.attrs['UNIT'] != template.attrs['UNIT']
+                or output['DOWNSAMPLE'][0] != 1
+                or output['ORIGINTIME'][0] != np.float32(0.36)
+            ):
+                raise ValueError("unexpected station IDs, units, stride or source origin")
+            delta = output['DELTA'][0]
+            if not np.isfinite(delta) or delta <= 0:
+                raise ValueError("invalid station interval")
+            time = np.linspace(0, delta * 268, 269)
+            for name in sorted(names):
+                group = output[name]
+                if (
+                    group['ISNSEW'][0] != 0
+                    or group['NPTS'][0] != 269
+                    or not np.array_equal(group['STX,STY,STZ'][:], template[name]['STX,STY,STZ'][:])
+                ):
+                    raise ValueError("invalid receiver geometry or count at {}".format(name))
+                ref_time, *ref_xyz = read_sac_usgs(ref_dir + name + '.txt')
+                if (
+                    ref_time.shape != time.shape
+                    or not np.isfinite(ref_time).all()
+                    or np.max(np.abs(time - ref_time)) > tolerance
+                ):
+                    raise ValueError("station time data do not match at {}".format(name))
+                for axis, reference, (azimuth, inclination) in zip("XYZ", ref_xyz, angles):
+                    if group[axis + 'CMPAZ'][0] != azimuth or group[axis + 'CMPINC'][0] != inclination:
+                        raise ValueError("unexpected station orientation at {} {}".format(name, axis))
+                    if not compare_loh1_fp32_velocity(reference, group[axis][:]):
+                        print("FP32 LOH1 station velocity outside tolerance at {} {}".format(name, axis))
+                        return False
+    except (OSError, KeyError, IndexError, TypeError, ValueError) as exc:
+        print("Invalid FP32 LOH1 receiver data: {}".format(exc))
+        return False
+    return True
+
+
+def _verify_legacy_stations(ref_dir, hdf5_dir, tolerance):
     nsta = 0
     for i in range(1,11):
         sta_name = 'sta%02d' % i
@@ -175,9 +244,85 @@ def verify(pytest_dir, tolerance):
     # if verify == 1:
     #     print ('All %d stations data match!' % nsta)
 
+    return True
+
+
+def _loh1_image_header(reference_file):
+    # The pinned binary images are single Cartesian planes beginning at (1, 1).
+    with open(reference_file, 'rb') as stream:
+        precision, patches, time, plane, coordinate, mode, gridinfo = struct.unpack(
+            '=iididii', stream.read(36)
+        )
+        stream.read(25)  # Creation date
+        spacing, zmin, i, ni, j, nj = struct.unpack('=ddiiii', stream.read(32))
+    if (
+        precision not in (4, 8) or patches != 1 or gridinfo != 0 or (i, j) != (1, 1)
+        or ni <= 0 or nj <= 0 or not np.isfinite([time, coordinate, spacing, zmin]).all()
+    ):
+        raise ValueError("unexpected LOH1 reference image layout")
+    return time, {
+        'npatch': [patches], 'plane': [plane], 'coordinate': [coordinate],
+        'mode': [mode], 'gridinfo': [gridinfo], 'grid_size': [spacing],
+        'zmin': [zmin], 'ni': [ni], 'nj': [nj],
+    }
+
+
+def compare_loh1_fp32_image(reference_file, output_file):
+    """Check a matched cycle-268 LOH1 velocity plane against its fixed reference."""
+    try:
+        time, header = _loh1_image_header(reference_file)
+        reference = read_sw4img(reference_file)
+        with h5py.File(output_file, 'r') as output:
+            for key, expected in header.items():
+                if not np.array_equal(output[key][:], expected):
+                    raise ValueError("image header mismatch for {}".format(key))
+            output_time = output['time'][:]
+            if (
+                output_time.shape != (1,) or not np.isfinite(output_time[0])
+                or abs(output_time[0] - time) > 1e-5
+            ):
+                raise ValueError("image time does not match")
+            actual = output['patches'][:]
+        count = header['ni'][0] * header['nj'][0]
+        if actual.shape != (count,) or reference.shape != actual.shape:
+            raise ValueError("image samples do not match the plane dimensions")
+        if not np.isfinite(reference).all() or not np.isfinite(actual).all():
+            raise ValueError("image samples must be finite")
+        peak = np.max(np.abs(reference))
+        if peak <= 0:
+            raise ValueError("reference image must have a nonzero peak")
+        error = np.max(np.abs(actual.astype(np.float64) - reference))
+        if error / peak <= 30e-6:
+            return True
+        print("FP32 LOH1 image {} maximum error {:.6g} ppm exceeds 30 ppm".format(
+            output_file, 1e6 * error / peak
+        ))
+    except (OSError, ValueError, KeyError, IndexError, TypeError, struct.error) as exc:
+        print("Invalid FP32 LOH1 image {}: {}".format(output_file, exc))
+    return False
+
+
+def verify(pytest_dir, tolerance, fp32_loh1_angles=None):
+    ref_dir = pytest_dir + '/hdf5/loh1-h100-mr-1/'
+    hdf5_dir = os.getcwd() + '/loh1-h100-mr-1-hdf5/'
+    if fp32_loh1_angles is None:
+        if not _verify_legacy_stations(ref_dir, hdf5_dir, tolerance):
+            return False
+    elif not _verify_loh1_fp32_stations(pytest_dir, ref_dir, hdf5_dir, tolerance, fp32_loh1_angles):
+        return False
+
+    fp32_images = ()
+    if fp32_loh1_angles is not None:
+        from level2_fp32 import LOH1_VELOCITY_IMAGES
+        fp32_images = LOH1_VELOCITY_IMAGES
+        for name in fp32_images:
+            if not compare_loh1_fp32_image(ref_dir + name, hdf5_dir + name + '.h5'):
+                return False
+
+    verify = True
     nimg = 0
     for filename in os.listdir(ref_dir):
-        if filename.endswith(".sw4img"):
+        if filename.endswith(".sw4img") and filename not in fp32_images:
             nimg += 1
             #print(filename)
             sw4img_file = ref_dir + filename

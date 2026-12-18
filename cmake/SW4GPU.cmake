@@ -1,7 +1,4 @@
 # This module is entered only for an explicitly selected GPU backend.
-if(SW4_PRECISION STREQUAL single)
-  message(FATAL_ERROR "The existing RAJA implementation supports double precision; select SW4_PRECISION=double")
-endif()
 if(SW4_BACKEND STREQUAL CUDA)
   # CAMP's exported BLT configuration needs this choice before CUDA is enabled.
   # Respect explicit CMake/environment choices, otherwise match the host C++ ABI.
@@ -63,6 +60,9 @@ file(GENERATE OUTPUT "${PROJECT_BINARY_DIR}/gpu_sources/main.${SW4_GPU_SUFFIX}"
 set_source_files_properties("${PROJECT_BINARY_DIR}/gpu_sources/main.${SW4_GPU_SUFFIX}"
   PROPERTIES LANGUAGE ${SW4_GPU_LANGUAGE})
 add_library(sw4_gpu STATIC ${SW4_GPU_SOURCES} ${SW4_QUADPACK_SOURCES})
+if(SW4_PRECISION STREQUAL single)
+  target_compile_definitions(sw4_gpu PRIVATE "$<$<COMPILE_LANGUAGE:Fortran>:SW4_SINGLE_PRECISION>")
+endif()
 add_executable(sw4 "${PROJECT_BINARY_DIR}/gpu_sources/main.${SW4_GPU_SUFFIX}")
 target_link_libraries(sw4 PRIVATE sw4_gpu)
 if(TARGET RAJA::RAJA)

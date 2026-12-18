@@ -1,3 +1,7 @@
+#include "InterfacePlane.h"
+#include <cmath>
+#include <limits>
+#include <sstream>
 #if defined(SW4_USE_RAJA) // SW4 backend
 #include <iostream>
 
@@ -38,7 +42,7 @@ void F77_FUNC(dgetri,DGETRI)(int*, double*, int*, int*, double*, int*, int* );
 void F77_FUNC(dgetrs,DGETRS)(char*, int*, int*, double*, int*, int*, double*, int*, int*);
 }
 
-void bndryOpNoGhostc( double *acof_no_gp, double *ghcof_no_gp, double *sbop_no_gp );
+void bndryOpNoGhostc(float_sw4*, float_sw4*, float_sw4*);
 
 void curvilinear4sgwind( int, int, int, int, int, int, int, int, float_sw4*, float_sw4*, float_sw4*,
                          float_sw4*, float_sw4*, float_sw4*, int*, float_sw4*, float_sw4*, float_sw4*, float_sw4*,
@@ -411,11 +415,11 @@ int ndif = m_nghost-(m_ew->m_iStartInt[m_gc]-m_ew->m_iStart[m_gc]);
 copy_str(lm_strx_c, a_strx[m_gc], ndif, m_ie - m_ib + 1, nsw);
   communicate_array1d(lm_strx_c, m_ie - m_ib + 1, 0, m_nghost);
 #ifdef ENABLE_CUDA
-  cudaMemcpyAsync(m_strx_c, lm_strx_c, (m_ie - m_ib + 1) * sizeof(double),
+  cudaMemcpyAsync(m_strx_c, lm_strx_c, (m_ie - m_ib + 1) * sizeof(float_sw4),
                   cudaMemcpyHostToDevice, 0);
 #endif
 #ifdef ENABLE_HIP
-  hipMemcpyAsync(m_strx_c, lm_strx_c, (m_ie - m_ib + 1) * sizeof(double),
+  hipMemcpyAsync(m_strx_c, lm_strx_c, (m_ie - m_ib + 1) * sizeof(float_sw4),
                  hipMemcpyHostToDevice, 0);
 #endif
 
@@ -433,11 +437,11 @@ ndif = m_nghost-(m_ew->m_iStartInt[m_gf]-m_ew->m_iStart[m_gf]);
 copy_str(lm_strx_f, a_strx[m_gf], ndif, m_ief - m_ibf + 1, nsw);
   communicate_array1d(lm_strx_f, m_ief - m_ibf + 1, 0, m_nghost);
 #ifdef ENABLE_CUDA
-  cudaMemcpyAsync(m_strx_f, lm_strx_f, (m_ief - m_ibf + 1) * sizeof(double),
+  cudaMemcpyAsync(m_strx_f, lm_strx_f, (m_ief - m_ibf + 1) * sizeof(float_sw4),
                   cudaMemcpyHostToDevice, 0);
 #endif
 #ifdef ENABLE_HIP
-  hipMemcpyAsync(m_strx_f, lm_strx_f, (m_ief - m_ibf + 1) * sizeof(double),
+  hipMemcpyAsync(m_strx_f, lm_strx_f, (m_ief - m_ibf + 1) * sizeof(float_sw4),
                  hipMemcpyHostToDevice, 0);
 #endif
 
@@ -455,11 +459,11 @@ ndif = m_nghost-(m_ew->m_jStartInt[m_gc]-m_ew->m_jStart[m_gc]);
 copy_str(lm_stry_c, a_stry[m_gc], ndif, m_je - m_jb + 1, nsw);
   communicate_array1d(lm_stry_c, m_je - m_jb + 1, 1, m_nghost);
 #ifdef ENABLE_CUDA
-  cudaMemcpyAsync(m_stry_c, lm_stry_c, (m_je - m_jb + 1) * sizeof(double),
+  cudaMemcpyAsync(m_stry_c, lm_stry_c, (m_je - m_jb + 1) * sizeof(float_sw4),
                   cudaMemcpyHostToDevice, 0);
 #endif
 #ifdef ENABLE_HIP
-  hipMemcpyAsync(m_stry_c, lm_stry_c, (m_je - m_jb + 1) * sizeof(double),
+  hipMemcpyAsync(m_stry_c, lm_stry_c, (m_je - m_jb + 1) * sizeof(float_sw4),
                  hipMemcpyHostToDevice, 0);
 #endif
 
@@ -477,11 +481,11 @@ ndif = m_nghost-(m_ew->m_jStartInt[m_gf]-m_ew->m_jStart[m_gf]);
 copy_str(lm_stry_f, a_stry[m_gf], ndif, m_jef - m_jbf + 1, nsw);
   communicate_array1d(lm_stry_f, m_jef - m_jbf + 1, 1, m_nghost);
 #ifdef ENABLE_CUDA
-  cudaMemcpyAsync(m_stry_f, lm_stry_f, (m_jef - m_jbf + 1) * sizeof(double),
+  cudaMemcpyAsync(m_stry_f, lm_stry_f, (m_jef - m_jbf + 1) * sizeof(float_sw4),
                   cudaMemcpyHostToDevice, 0);
 #endif
 #ifdef ENABLE_HIP
-  hipMemcpyAsync(m_stry_f, lm_stry_f, (m_jef - m_jbf + 1) * sizeof(double),
+  hipMemcpyAsync(m_stry_f, lm_stry_f, (m_jef - m_jbf + 1) * sizeof(float_sw4),
                  hipMemcpyHostToDevice, 0);
 #endif
 
@@ -609,8 +613,8 @@ int extra_ghost = m_nghost - m_ew->getNumberOfGhostPoints();
 #if defined(SW4_USE_RAJA) // SW4 backend
 #ifdef USE_DIRECT_INVERSE
   // std::cout << " USING DIRECT INVERSE \n";
-  m_mass_block = SW4_NEW(Space::Managed, float_sw4[9 * msize]);
-  x = SW4_NEW(Space::Managed, float_sw4[3 * msize]);
+  m_mass_block = SW4_NEW(Space::Managed, double[9 * msize]);
+  x = SW4_NEW(Space::Managed, double[3 * msize]);
   for (int j = m_jb + m_nghost; j <= m_je - m_nghost; j++)
     for (int i = m_ib + m_nghost; i <= m_ie - m_nghost; i++) {
       size_t ind = (i - (m_ib + m_nghost)) + nimb * (j - (m_jb + m_nghost));
@@ -623,14 +627,14 @@ int extra_ghost = m_nghost - m_ew->getNumberOfGhostPoints();
 
 #ifdef USE_MAGMA
   std::cout << " USING MAGMA FOR DGETRF WITH BATCH SIZE " << msize << "\n";
-  m_mass_block = SW4_NEW(Space::Managed, float_sw4[9 * msize]);
-  dA_array = SW4_NEW(Space::Managed, float_sw4* [msize]);
+  m_mass_block = SW4_NEW(Space::Managed, double[9 * msize]);
+  dA_array = SW4_NEW(Space::Managed, double* [msize]);
   m_ipiv_block = SW4_NEW(Space::Managed, int[3 * msize]);
   piv_array = SW4_NEW(Space::Managed, int* [msize]);
   magma_int_t* info = SW4_NEW(Space::Managed, int[msize]);
   // For use in solve
-  dB_array = SW4_NEW(Space::Managed, float_sw4* [msize]);
-  x = SW4_NEW(Space::Managed, float_sw4[3 * msize]);
+  dB_array = SW4_NEW(Space::Managed, double* [msize]);
+  x = SW4_NEW(Space::Managed, double[3 * msize]);
   // End for use in solver
   for (int j = m_jb + m_nghost; j <= m_je - m_nghost; j++)
     for (int i = m_ib + m_nghost; i <= m_ie - m_nghost; i++) {
@@ -690,7 +694,7 @@ int extra_ghost = m_nghost - m_ew->getNumberOfGhostPoints();
   }
 #endif
 #ifdef USE_LAPACK_ON_CPU
-  m_mass_block = new float_sw4[9 * msize];
+  m_mass_block = new double[9 * msize];
   for (int j = m_jb + m_nghost; j <= m_je - m_nghost; j++)
     for (int i = m_ib + m_nghost; i <= m_ie - m_nghost; i++) {
       size_t ind = (i - (m_ib + m_nghost)) + nimb * (j - (m_jb + m_nghost));
@@ -727,7 +731,7 @@ int extra_ghost = m_nghost - m_ew->getNumberOfGhostPoints();
   delete [] lm_stry_f;
 #endif
 #else // SW4 backend
-m_mass_block = new float_sw4[9*msize];
+m_mass_block = new double[9*msize];
    for( int j=m_jb+m_nghost ; j <= m_je-m_nghost ; j++ )
       for( int i=m_ib+m_nghost ; i <= m_ie-m_nghost ; i++ )
       {
@@ -1054,6 +1058,14 @@ Sarray rhs(3,m_ib,m_ie,m_jb,m_je,1,1);
    // 4.b Left hand side, lhs*x
 
 #endif // SW4 backend
+#ifdef SW4_SINGLE_PRECISION
+#ifdef SW4_USE_RAJA
+   interface_rhs(rhs, U_c, U_f, Alpha_c, Alpha_f);
+   SYNC_DEVICE;
+   SW4_MARK_END("IMPOSE_IC_3");
+#endif
+   solve_interface_double(U_c,rhs,t);
+#else
 #if defined(SW4_USE_RAJA) // SW4 backend
 interface_rhs(rhs, U_c, U_f, Alpha_c, Alpha_f);
   SW4_MARK_END("IMPOSE_IC_3");
@@ -1183,8 +1195,8 @@ while( std::isfinite(maxres) && maxres > m_reltol*maxres0 &&
     RAJA::RangeSegment j_range(l_jb, l_je + 1);
     RAJA::RangeSegment i_range(l_ib, l_ie + 1);
 
-    float_sw4* lx = x;
-    float_sw4* lm_mass_block = m_mass_block;
+    double* lx = x;
+    double* lm_mass_block = m_mass_block;
     RAJA::kernel<ODDIODDJ_EXEC_POL1_ASYNC>(
         RAJA::make_tuple(j_range, i_range), [=] RAJA_DEVICE(int j, int i) {
           // for (int j = m_Mass_block.m_jb; j <= m_Mass_block.m_je; j++)
@@ -1226,7 +1238,7 @@ while( std::isfinite(maxres) && maxres > m_reltol*maxres0 &&
     RAJA::RangeSegment j_range(l_jb, l_je + 1);
     RAJA::RangeSegment i_range(l_ib, l_ie + 1);
 
-    float_sw4* lx = x;
+    double* lx = x;
     RAJA::kernel<ODDIODDJ_EXEC_POL1_ASYNC>(
         RAJA::make_tuple(j_range, i_range), [=] RAJA_DEVICE(int j, int i) {
           // for (int j = m_Mass_block.m_jb; j <= m_Mass_block.m_je; j++)
@@ -1300,7 +1312,7 @@ while( std::isfinite(maxres) && maxres > m_reltol*maxres0 &&
     for (int j = m_Mass_block.m_jb; j <= m_Mass_block.m_je; j++)
       for (int i = m_Mass_block.m_ib; i <= m_Mass_block.m_ie; i++) {
         size_t ind = (i - m_Mass_block.m_ib) + nimb * (j - m_Mass_block.m_jb);
-        float_sw4 x[3] = {residual(1, i, j, 1), residual(2, i, j, 1),
+        double x[3] = {residual(1, i, j, 1), residual(2, i, j, 1),
                           residual(3, i, j, 1)};
         SW4_MARK_BEGIN("DGETRS");
         F77_FUNC(dgetrs, DGETRS)
@@ -1426,8 +1438,11 @@ MPI_Allreduce( &maxresloc, &maxres, 1, m_ew->m_mpifloat, MPI_MAX, m_ew->m_cartes
    //   if( m_ew->getRank() == 0 )
    //      cout << "maxres " <<  maxres << " scaled " << scalef*maxres  << " rellim " << m_reltol*maxres0 << " it= " << iter << endl;
 
+#endif
 #if defined(SW4_USE_RAJA) // SW4 backend
+#ifndef SW4_SINGLE_PRECISION
 SW4_MARK_END("IMPOSE_IC_JACOBI");
+#endif
   //   convhist.push_back(maxres0);
   //   convhist.push_back(maxres);
   //   convhist.push_back(it);
@@ -3418,3 +3433,117 @@ void CurvilinearInterface2::communicate_array(Sarray& u, bool allkplanes,
 }
 #else // SW4 backend
 #endif // SW4 backend
+
+#ifdef SW4_SINGLE_PRECISION
+void CurvilinearInterface2::solve_interface_double(Sarray& uc, Sarray& rhs, float_sw4 time)
+{
+   using namespace sw4_interface;
+   Plane ghost(m_ib,m_ie,m_jb,m_je), lu(ghost), traction(ghost), residual(ghost);
+   Plane fine(m_ibf,m_ief,m_jbf,m_jef);
+   const bool homogeneous = !m_tw && !m_psource;
+   Halo halo(ghost,m_nghost);
+   const MPI_Comm comm=m_ew->m_cartesian_communicator;
+   const double scale=double(m_ew->m_global_nx[m_gc]-1)*(m_ew->m_global_ny[m_gc]-1);
+   if (!std::isfinite(scale) || scale<=0) MPI_Abort(comm,1);
+   for (int j=m_jb;j<=m_je;++j)
+      for (int i=m_ib;i<=m_ie;++i)
+         for (int c=0;c<3;++c) ghost(i,j)[c]=uc(c+1,i,j,0);
+
+   double initial=0, norm=0;
+   int iter=0;
+   for (;;) {
+      // The normal elastic operator is mu*(n.n)*I + (mu+lambda)*n*n^T.
+      // The same operator enters both the vertical stencil and normal stress.
+      for (int j=m_jb;j<=m_je;++j)
+         for (int i=m_ib;i<=m_ie;++i) {
+            const double sx=m_strx_c[i-m_ib], sy=m_stry_c[j-m_jb];
+            const Vector n={sx*m_met_c(2,i,j,1), sy*m_met_c(3,i,j,1), m_met_c(4,i,j,1)};
+            const auto& x=ghost(i,j);
+            const double normal=n[0]*x[0]+n[1]*x[1]+n[2]*x[2];
+            const double norm2=n[0]*n[0]+n[1]*n[1]+n[2]*n[2];
+            const double mu=m_mu_c(i,j,1), lambda=m_lambda_c(i,j,1);
+            const double coeff=double(m_ghcof[0])/(double(m_jac_c(i,j,1))*m_rho_c(i,j,1));
+            for (int c=0;c<3;++c) {
+               const double stress=mu*norm2*x[c]+(mu+lambda)*n[c]*normal;
+               traction(i,j)[c]=stress*m_sbop[0]/(sx*sy);
+               lu(i,j)[c]=homogeneous && physical_ghost(lu,i,j,m_isbndry,m_nghost) ? 0 : coeff*stress;
+            }
+         }
+      for (int j=m_jbf;j<=m_jef;++j)
+         for (int i=m_ibf;i<=m_ief;++i) {
+            if (homogeneous && physical_ghost(fine,i,j,m_isbndry,m_nghost)) continue;
+            const double w=(17./48)*m_jac_f(i,j,m_nkf)*m_rho_f(i,j,m_nkf)/
+                           (double(m_strx_f[i-m_ibf])*m_stry_f[j-m_jbf]);
+            fine(i,j)=prolong(lu,i,j);
+            for (double& value : fine(i,j)) value*=w;
+         }
+      double local=0;
+      for (int j=m_Mass_block.m_jb;j<=m_Mass_block.m_je;++j)
+         for (int i=m_Mass_block.m_ib;i<=m_Mass_block.m_ie;++i) {
+            Vector r=restrict_to_coarse(fine,i,j);
+            for (int c=0;c<3;++c) {
+               r[c]+=double(rhs(c+1,i,j,1))-traction(i,j)[c];
+               local=std::max(local,std::isfinite(r[c]) ? std::abs(r[c]) : std::numeric_limits<double>::infinity());
+            }
+            residual(i,j)=r;
+         }
+      MPI_Allreduce(&local,&norm,1,MPI_DOUBLE,MPI_MAX,comm);
+      if (iter==0) initial=norm;
+      if (std::isfinite(norm) && (norm<=m_reltol*initial || scale*norm<=m_abstol)) break;
+      if (!std::isfinite(norm) || iter>=m_maxit) {
+         if (m_ew->getRank()==0)
+            std::cerr << "ERROR: no convergence in curvilinear interface at time " << time
+                      << " after " << iter << " iterations; residual=" << norm
+                      << " scaled residual=" << scale*norm << std::endl;
+         MPI_Abort(comm,1);
+      }
+      for (int j=m_Mass_block.m_jb;j<=m_Mass_block.m_je;++j)
+         for (int i=m_Mass_block.m_ib;i<=m_Mass_block.m_ie;++i) {
+            const size_t index=i-m_Mass_block.m_ib+size_t(m_Mass_block.m_ni)*(j-m_Mass_block.m_jb);
+            const auto& r=residual(i,j);
+#if defined(SW4_USE_RAJA) && defined(USE_MAGMA)
+            for (int c=0;c<3;++c) x[3*index+c]=r[c];
+#elif defined(SW4_USE_RAJA) && !defined(USE_DIRECT_INVERSE)
+            Vector step=r;
+            int three=3, one=1, info=0;
+            char trans='N';
+            F77_FUNC(dgetrs,DGETRS)(&trans,&three,&one,m_mass_block+9*index,&three,
+                                    m_ipiv_block+3*index,step.data(),&three,&info);
+            if (info) MPI_Abort(comm,1);
+            for (int c=0;c<3;++c) ghost(i,j)[c]-=step[c];
+#else
+            const double* inverse=m_mass_block+9*index;
+            for (int c=0;c<3;++c)
+               ghost(i,j)[c]-=inverse[c]*r[0]+inverse[c+3]*r[1]+inverse[c+6]*r[2];
+#endif
+         }
+#if defined(SW4_USE_RAJA) && defined(USE_MAGMA)
+      for (size_t batch=0;batch<subbatchsize.size();++batch) {
+         const auto offset=subbatchoffset[batch];
+         if (magma_dgetrs_batched(MagmaNoTrans,3,1,dA_array+offset,3,piv_array+offset,
+                                  dB_array+offset,3,subbatchsize[batch],queue)!=MAGMA_SUCCESS)
+            MPI_Abort(comm,1);
+      }
+      magma_queue_sync(queue);
+      for (int j=m_Mass_block.m_jb;j<=m_Mass_block.m_je;++j)
+         for (int i=m_Mass_block.m_ib;i<=m_Mass_block.m_ie;++i) {
+            const size_t index=i-m_Mass_block.m_ib+size_t(m_Mass_block.m_ni)*(j-m_Mass_block.m_jb);
+            for (int c=0;c<3;++c) ghost(i,j)[c]-=x[3*index+c];
+         }
+#endif
+      halo.exchange(ghost,m_ew->m_neighbor,comm);
+      ++iter;
+   }
+   if (m_ew->getRank()==0 && m_ew->getVerbosity()>=3) {
+      std::ostringstream line;
+      line.precision(17);
+      line << "Curvilinear interface: grid=" << m_gc << " time=" << time
+           << " iterations=" << iter << " relative_residual=" << (initial ? norm/initial : 0)
+           << " scaled_residual=" << scale*norm << '\n';
+      std::cout << line.str();
+   }
+   for (int j=m_jb;j<=m_je;++j)
+      for (int i=m_ib;i<=m_ie;++i)
+         for (int c=0;c<3;++c) uc(c+1,i,j,0)=ghost(i,j)[c];
+}
+#endif

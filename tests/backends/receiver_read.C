@@ -58,12 +58,12 @@ int main(int argc, char** argv)
                throw std::runtime_error("Reader sample counts differ");
             const double start=series->getStartTime()+series->getTimeShift();
             local_error=std::max(local_error,std::abs(start));
-            local_error=std::max(local_error,std::abs(series->getDt()-text.getDt()));
+            local_error=std::max(local_error,std::abs(static_cast<double>(series->getDt())-text.getDt()));
          }
          for(size_t component=0;component<components.size();++component) {
             double peak=0;
             for(int i=0;i<=text.getLastTimeStep();++i)
-               peak=std::max(peak,std::abs(text.getRecordingArray()[component][i]));
+               peak=std::max(peak,std::abs(static_cast<double>(text.getRecordingArray()[component][i])));
             const double tolerance=1e-12+2e-6*peak;
             for(int i=0;i<=text.getLastTimeStep();++i) {
                const double reference=text.getRecordingArray()[component][i];

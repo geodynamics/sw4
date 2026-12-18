@@ -928,14 +928,14 @@ Space GML(const void *ptr) {
 }
 #endif
 
-void invert(float_sw4 *A, int msize) {
-  float_sw4 B[9];
+void invert(double *A, int msize) {
+  double B[9];
 
 #define M(i, j, d) A[(d * 9) + (i - 1) + (j - 1) * 3]
 #define I(i, j) B[(j - 1) + (i - 1) * 3]
 
   for (int c = 0; c < msize; c++) {
-    float_sw4 dA = M(1, 1, c) * M(2, 2, c) * M(3, 3, c) +
+    double dA = M(1, 1, c) * M(2, 2, c) * M(3, 3, c) +
                    M(1, 2, c) * M(2, 3, c) * M(3, 1, c) +
                    M(1, 3, c) * M(2, 1, c) * M(3, 2, c) -
                    M(1, 3, c) * M(2, 2, c) * M(3, 1, c) -
@@ -955,11 +955,11 @@ void invert(float_sw4 *A, int msize) {
     I(3, 3) = M(1, 1, c) * M(2, 2, c) - M(2, 1, c) * M(1, 2, c);
 
 #ifdef DEBUG
-    float_sw4 Prod[9];
+    double Prod[9];
 #define P(i, j) Prod[(j - 1) + (i - 1) * 3]
     for (int i = 1; i < 4; i++) {
       for (int j = 1; j < 4; j++) {
-        float_sw4 sum = 0.0;
+        double sum = 0.0;
         for (int k = 1; k < 4; k++) {
           sum += M(i, k, c) * I(k, j);
         }

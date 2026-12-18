@@ -81,12 +81,13 @@
 // Experimental template based splitting along I,J,K
 #include "curvilinear4sgc.h"
 #endif
+#include "sw4.h"
 #if defined(SW4_EXPT_3)
 #include "curvilinear4sgcX3.h"
 #endif
 #ifdef ENABLE_GPU
-extern __constant__ double cmem_acof[384];
-extern __constant__ double cmem_acof_no_gp[384];
+extern __constant__ float_sw4 cmem_acof[384];
+extern __constant__ float_sw4 cmem_acof_no_gp[384];
 #endif
 #else // SW4 backend
 #include "cf_interface.h"
@@ -388,13 +389,13 @@ void velsum(int*, int*, int*, int*, int*, int*, int*, int*, int*, int*, int*,
             float_sw4*);
 void energy4(int*, int*, int*, int*, int*, int*, int*, int*, int*, int*, int*,
              int*, int*, float_sw4*, float_sw4*, float_sw4*, float_sw4*,
-             float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4*);
+             float_sw4*, float_sw4*, float_sw4*, float_sw4*, double*);
 void energy4c(int*, int*, int*, int*, int*, int*, int*, int*, int*, int*, int*,
               int*, int*, float_sw4*, float_sw4*, float_sw4*, float_sw4*,
-              float_sw4*, float_sw4*);
-void lambexact(int*, int*, int*, int*, int*, int*, float_sw4*, float_sw4*,
-               float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4*,
-               float_sw4*, int*);
+              float_sw4*, double*);
+void lambexact(int*, int*, int*, int*, int*, int*, double*, double*,
+               double*, double*, double*, double*, double*,
+               double*, int*);
 void curvilinear4(int*, int*, int*, int*, int*, int*, float_sw4*, float_sw4*,
                   float_sw4*, float_sw4*, float_sw4*, float_sw4*, int*,
                   float_sw4*, float_sw4*, float_sw4*, char*);
@@ -527,9 +528,9 @@ void rayleighfort( int*ifirst, int*ilast, int*jfirst, int*jlast, int*kfirst, int
              float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4* );
    void energy4( int*, int*, int*, int*, int*, int*,  int*, int*, int*, int*, int*, int*, int*,
                  float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4*,
-                 float_sw4*, float_sw4*, float_sw4* );
+                 float_sw4*, float_sw4*, double* );
    void energy4c( int*, int*, int*, int*, int*, int*,  int*, int*, int*, int*, int*, int*, int*,
-               float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4* );
+               float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4*, double* );
    void lambexact( int*, int*, int*, int*, int*, int*, double*, double*, double*, double*, double*,
                                        double*, double*, double*, int* );
    void curvilinear4( int*, int*, int*, int*, int*, int*, float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4*,
@@ -582,8 +583,8 @@ float_sw4* );
 
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-void memvar_pred_fort(int, int, int, int, int, int, double*, double*, double*,
-                      double, double, int);
+void memvar_pred_fort(int, int, int, int, int, int, float_sw4*, float_sw4*, float_sw4*,
+                      float_sw4, float_sw4, int);
 
 #else // SW4 backend
 void ilanisocurv( int*, int*, int*, int*, int*, int*, int*, float_sw4*, float_sw4*, float_sw4*, float_sw4*,
@@ -593,8 +594,8 @@ void ilanisocurv( int*, int*, int*, int*, int*, int*, int*, float_sw4*, float_sw
 #endif // SW4 backend
 #if defined(SW4_USE_RAJA) // SW4 backend
 void memvar_corr_fort(int ifirst, int ilast, int jfirst, int jlast, int kfirst,
-                      int klast, double* alp, double* alm, double* up,
-                      double* u, double* um, double omega, double dt,
+                      int klast, float_sw4* alp, float_sw4* alm, float_sw4* up,
+                      float_sw4* u, float_sw4* um, float_sw4 omega, float_sw4 dt,
                       int domain);
 
 #else // SW4 backend
@@ -604,10 +605,10 @@ void memvar_pred_fort(int, int, int, int, int, int, float_sw4*, float_sw4*, floa
 #endif // SW4 backend
 #if defined(SW4_USE_RAJA) // SW4 backend
 void memvar_corr_fort_wind(int ifirst, int ilast, int jfirst, int jlast,
-                           int kfirst, int klast, double* alp, int d1b, int d1e,
-                           int d2b, int d2e, int d3b, int d3e, double* alm,
-                           double* up, double* u, double* um, double omega,
-                           double dt,
+                           int kfirst, int klast, float_sw4* alp, int d1b, int d1e,
+                           int d2b, int d2e, int d3b, int d3e, float_sw4* alm,
+                           float_sw4* up, float_sw4* u, float_sw4* um, float_sw4 omega,
+                           float_sw4 dt,
 #else // SW4 backend
 void memvar_corr_fort(int ifirst, int ilast, int jfirst, int jlast, int kfirst, int klast, float_sw4* alp,
                          float_sw4 *alm, float_sw4 *up, float_sw4 *u, float_sw4 *um, float_sw4 omega, float_sw4 dt, int domain );
@@ -669,13 +670,13 @@ float_sw4* __restrict__ a_u, float_sw4* __restrict__ a_up,
 
 #if defined(SW4_USE_RAJA) // SW4 backend
 float_sw4* __restrict__ a_rho, float_sw4 h, float_sw4* a_strx,
-                float_sw4* a_stry, float_sw4* a_strz, float_sw4& a_energy);
+                float_sw4* a_stry, float_sw4* a_strz, double& a_energy);
 void energy4c_ci(int ifirst, int ilast, int jfirst, int jlast, int kfirst,
                  int klast, int i1, int i2, int j1, int j2, int k1, int k2,
                  int* onesided, float_sw4* __restrict__ a_um,
                  float_sw4* __restrict__ a_u, float_sw4* __restrict__ a_up,
                  float_sw4* __restrict__ a_rho, float_sw4* __restrict__ a_jac,
-                 float_sw4& a_energy);
+                 double& a_energy);
 void addgradrho_ci(int ifirst, int ilast, int jfirst, int jlast, int kfirst,
                    int klast, int ifirstact, int ilastact, int jfirstact,
                    int jlastact, int kfirstact, int klastact,
@@ -684,11 +685,11 @@ void addgradrho_ci(int ifirst, int ilast, int jfirst, int jlast, int kfirst,
 
 #else // SW4 backend
 float_sw4* __restrict__ a_rho, float_sw4 h, float_sw4* a_strx, float_sw4* a_stry, float_sw4* a_strz,
-                 float_sw4& a_energy );
+                 double& a_energy );
 void energy4c_ci( int ifirst, int ilast, int jfirst, int jlast, int kfirst, int klast,
                   int i1, int i2, int j1, int j2, int k1, int k2, int* onesided,
                   float_sw4* __restrict__ a_um, float_sw4* __restrict__ a_u, float_sw4* __restrict__ a_up,
-                  float_sw4* __restrict__ a_rho, float_sw4* __restrict__ a_jac, float_sw4& a_energy );
+                  float_sw4* __restrict__ a_rho, float_sw4* __restrict__ a_jac, double& a_energy );
 void addgradrho_ci( int ifirst, int ilast, int jfirst, int jlast, int kfirst, int klast,
                     int ifirstact, int ilastact, int jfirstact, int jlastact,
                     int kfirstact, int klastact, int nk,
@@ -787,9 +788,9 @@ void memvar_corr_fort_wind_ci( int ifirst, int ilast, int jfirst, int jlast, int
                                float_sw4 omega, float_sw4 dt, int domain );
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-void addMemVarPredCart(double zMin, double h, double t, Sarray& alpha,
-                       double omegaVE, double dt, double omega, double phase,
-                       double c);
+void addMemVarPredCart(float_sw4 zMin, float_sw4 h, float_sw4 t, Sarray& alpha,
+                       float_sw4 omegaVE, float_sw4 dt, float_sw4 omega, float_sw4 phase,
+                       float_sw4 c);
 
 #else // SW4 backend
 void  addMemVarPredCart( float_sw4 zMin, float_sw4 h, float_sw4 t, Sarray &alpha,
@@ -797,9 +798,9 @@ void  addMemVarPredCart( float_sw4 zMin, float_sw4 h, float_sw4 t, Sarray &alpha
 
 #endif // SW4 backend
 #if defined(SW4_USE_RAJA) // SW4 backend
-void addMemVarPredCurvilinear(Sarray& a_X, Sarray& a_Y, Sarray& a_Z, double t,
-                              Sarray& alpha, double omegaVE, double dt,
-                              double omega, double phase, double c);
+void addMemVarPredCurvilinear(Sarray& a_X, Sarray& a_Y, Sarray& a_Z, float_sw4 t,
+                              Sarray& alpha, float_sw4 omegaVE, float_sw4 dt,
+                              float_sw4 omega, float_sw4 phase, float_sw4 c);
 
 #else // SW4 backend
 void addMemVarPredCurvilinear( Sarray& a_X, Sarray& a_Y, Sarray& a_Z, float_sw4 t,
@@ -807,9 +808,9 @@ void addMemVarPredCurvilinear( Sarray& a_X, Sarray& a_Y, Sarray& a_Z, float_sw4 
 
 #endif // SW4 backend
 #if defined(SW4_USE_RAJA) // SW4 backend
-void addMemVarCorr2Cart(double zMin, double h, double t, Sarray& alpha,
-                        double omegaVE, double dt, double omega, double phase,
-                        double c);
+void addMemVarCorr2Cart(float_sw4 zMin, float_sw4 h, float_sw4 t, Sarray& alpha,
+                        float_sw4 omegaVE, float_sw4 dt, float_sw4 omega, float_sw4 phase,
+                        float_sw4 c);
 
 #else // SW4 backend
 void addMemVarCorr2Cart(float_sw4 zMin, float_sw4 h, float_sw4 t, Sarray &alpha,
@@ -817,9 +818,9 @@ void addMemVarCorr2Cart(float_sw4 zMin, float_sw4 h, float_sw4 t, Sarray &alpha,
 
 #endif // SW4 backend
 #if defined(SW4_USE_RAJA) // SW4 backend
-void addMemVarCorr2Curvilinear(Sarray& a_X, Sarray& a_Y, Sarray& a_Z, double t,
-                               Sarray& alpha, double omegaVE, double dt,
-                               double omega, double phase, double c);
+void addMemVarCorr2Curvilinear(Sarray& a_X, Sarray& a_Y, Sarray& a_Z, float_sw4 t,
+                               Sarray& alpha, float_sw4 omegaVE, float_sw4 dt,
+                               float_sw4 omega, float_sw4 phase, float_sw4 c);
 
 #else // SW4 backend
 void addMemVarCorr2Curvilinear( Sarray& a_X, Sarray& a_Y, Sarray& a_Z, float_sw4 t,
@@ -2233,7 +2234,7 @@ mLonOrigin +
 //-------------------------------------------------------
 #if defined(SW4_USE_RAJA) // SW4 backend
 int EW::computeNearestGridPoint2(int& a_i, int& a_j, int& a_k, int& a_g,
-                                 float_sw4 a_x, float_sw4 a_y, float_sw4 a_z) {
+                                 double a_x, double a_y, double a_z) {
   SW4_MARK_FUNCTION;
 
 #else // SW4 backend
@@ -2269,7 +2270,7 @@ void EW::computeLowTopoGridPoint(int & iLow,
 
 //-----------------------------------------------------------------------
 int EW::computeNearestGridPoint2( int& a_i, int& a_j, int& a_k, int& a_g,
-                                  float_sw4 a_x, float_sw4 a_y, float_sw4 a_z )
+                                  double a_x, double a_y, double a_z )
 {
 
 #endif // SW4 backend
@@ -2980,7 +2981,7 @@ bool geoCoordSet = false;
 
 #if defined(SW4_USE_RAJA) // SW4 backend
 float_sw4 x = 0.0, y = 0.0;
-          float_sw4 lat = 0.0, lon = 0.0;
+          double lat = 0.0, lon = 0.0;
 
           // Get location and write to file
 
@@ -4102,8 +4103,9 @@ size_t npts = a_U[g].m_npts;
       double* uini=new double[npts];
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-rayleighfort(&ifirst, &ilast, &jfirst, &jlast, &kfirst, &klast, uini,
-                   &a_t, &lambda, &mu, &rho, &cr, &om, &alpha, &h, &zmin);
+double dt_ref=a_t, omega_ref=om, h_ref=h, z_ref=zmin;
+      rayleighfort(&ifirst, &ilast, &jfirst, &jlast, &kfirst, &klast, uini,
+                   &dt_ref, &lambda, &mu, &rho, &cr, &omega_ref, &alpha, &h_ref, &z_ref);
 
 #else // SW4 backend
 rayleighfort( &ifirst, &ilast, &jfirst, &jlast, &kfirst, &klast,
@@ -4431,8 +4433,9 @@ size_t npts = a_U[g].m_npts;
       double* uexact  = new double[npts];
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-rayleighfort(&ifirst, &ilast, &jfirst, &jlast, &kfirst, &klast, uexact,
-                   &a_t, &lambda, &mu, &rho, &cr, &om, &alpha, &h, &zmin);
+double dt_ref=a_t, omega_ref=om, h_ref=h, z_ref=zmin;
+      rayleighfort(&ifirst, &ilast, &jfirst, &jlast, &kfirst, &klast, uexact,
+                   &dt_ref, &lambda, &mu, &rho, &cr, &omega_ref, &alpha, &h_ref, &z_ref);
 
 #else // SW4 backend
 rayleighfort( &ifirst, &ilast, &jfirst, &jlast, &kfirst, &klast,
@@ -6091,14 +6094,14 @@ void EW::get_exact_point_source( float_sw4* up, float_sw4 t, int g, Source& sour
 complex<float_sw4> asin(complex<float_sw4> z)
 {
   complex<float_sw4> I(0,1);
-  return -I*log(I*z + sqrt(1. - pow(z,2)));
+  return -I*log(I*z + sqrt(float_sw4(1) - pow(z,2)));
 }
 
 //-----------------------------------------------------------------------
 complex<float_sw4> atan(complex<float_sw4> z)
 {
   complex<float_sw4> I(0,1);
-  return I/2.*log((I + z)/(I - z));
+  return I/float_sw4(2)*log((I + z)/(I - z));
 }
 
 //-----------------------------------------------------------------------
@@ -6147,7 +6150,7 @@ double x0 = a_source.getX0();
 
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-double fx, fy, fz;
+float_sw4 fx, fy, fz;
 
 #else // SW4 backend
 float_sw4 fx, fy, fz;
@@ -6173,7 +6176,7 @@ a_source.getForces( fx, fy, fz );
   size_t npts = a_U[g].m_npts;
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-float_sw4* uexact = SW4_NEW(Space::Managed, float_sw4[npts]);
+double* uexact = SW4_NEW(Space::Managed, double[npts]);
 
 #else // SW4 backend
 double* uexact = new double[npts];
@@ -6183,8 +6186,9 @@ for( size_t i= 0 ; i< npts ;i++ )
      uexact[i] = 0;
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-lambexact(&ifirst, &ilast, &jfirst, &jlast, &kfirst, &klast, uexact, &a_t,
-            &mu, &cs, &x0, &y0, &fz, &h, &tfun);
+double time_ref=a_t, force_ref=fz;
+  lambexact(&ifirst, &ilast, &jfirst, &jlast, &kfirst, &klast, uexact, &time_ref,
+            &mu, &cs, &x0, &y0, &force_ref, &h, &tfun);
   //	     a_U[g].c_ptr(), &a_t, &mu, &cs, &x0, &y0, &fz, &h, &tfun );
 
 #else // SW4 backend
@@ -6251,7 +6255,7 @@ double gamma = sqrt(3. + sqrt(3.))/2.;
 
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-double fx, fy, fz;
+float_sw4 fx, fy, fz;
 
 #else // SW4 backend
 float_sw4 fx, fy, fz;
@@ -9100,7 +9104,7 @@ if (m_croutines)
     }
     if (m_twilight_forcing) {
       SYNC_STREAM;
-      double* alp_ptr = a_AlphaVEp[g][0].c_ptr();
+      float_sw4* alp_ptr = a_AlphaVEp[g][0].c_ptr();
       double om = m_twilight_forcing->m_omega;
       double ph = m_twilight_forcing->m_phase;
       double cv = m_twilight_forcing->m_c;
@@ -9187,9 +9191,9 @@ int domain = 0;
 
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-double* up_ptr = a_Up.c_ptr();
-  double* u_ptr = a_U.c_ptr();
-  double* um_ptr = a_Um.c_ptr();
+float_sw4* up_ptr = a_Up.c_ptr();
+  float_sw4* u_ptr = a_U.c_ptr();
+  float_sw4* um_ptr = a_Um.c_ptr();
   // use sizes from a_AlphaVEp for the loop in memvar_corr_fort
 
 #else // SW4 backend
@@ -9216,8 +9220,8 @@ int ifirst = a_AlphaVEp.m_ib;
 
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-double* alp_ptr = a_AlphaVEp.c_ptr();
-  double* alm_ptr = a_AlphaVEm.c_ptr();
+float_sw4* alp_ptr = a_AlphaVEp.c_ptr();
+  float_sw4* alm_ptr = a_AlphaVEm.c_ptr();
   if (m_croutines)
     memvar_corr_fort_wind_ci(ifirst, ilast, jfirst, jlast, kfirst, klast,
                              alp_ptr, d1b, d1e, d2b, d2e, d3b, d3e, alm_ptr,
@@ -9246,7 +9250,7 @@ if( m_twilight_forcing )
       // only 1 mechaism is implemented
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-double* alp_ptr = a_AlphaVEp.c_ptr();
+float_sw4* alp_ptr = a_AlphaVEp.c_ptr();
     double om = m_twilight_forcing->m_omega;
     double ph = m_twilight_forcing->m_phase;
     double cv = m_twilight_forcing->m_c;
@@ -10164,7 +10168,7 @@ void EW::compute_energy( float_sw4 dt, bool write_file, vector<Sarray>& Um,
 // Compute energy
 
 #endif // SW4 backend
-float_sw4 energy    = 0;
+double energy    = 0;
    for( int g=0; g < mNumberOfGrids ; g++ )
    {
       int istart = m_iStartInt[g];
@@ -10177,7 +10181,7 @@ float_sw4 energy    = 0;
       float_sw4* u_ptr   = U[g].c_ptr();
       float_sw4* um_ptr  = Um[g].c_ptr();
       float_sw4* rho_ptr = mRho[g].c_ptr();
-      float_sw4 locenergy;
+      double locenergy;
       int* onesided_ptr = m_onesided[g];
 //      if( topographyExists() && g == mNumberOfGrids-1 )
       if( topographyExists() && g >= mNumberOfCartesianGrids )
@@ -10245,15 +10249,15 @@ energy4_ci(m_iStart[g], m_iEnd[g], m_jStart[g], m_jEnd[g], m_kStart[g], m_kEnd[g
 }
       energy += locenergy;
    }
-   energy /= (dt*dt);
-   float_sw4 energytmp = energy;
+   energy /= (static_cast<double>(dt)*dt);
+   double energytmp = energy;
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-MPI_Allreduce(&energytmp, &energy, 1, m_mpifloat, MPI_SUM,
+MPI_Allreduce(&energytmp, &energy, 1, MPI_DOUBLE, MPI_SUM,
                 m_cartesian_communicator);
   m_energy_test->record_data(energy, step, write_file, m_myRank, mPath[event]);
 #else // SW4 backend
-MPI_Allreduce( &energytmp, &energy, 1, m_mpifloat, MPI_SUM, m_cartesian_communicator );
+MPI_Allreduce( &energytmp, &energy, 1, MPI_DOUBLE, MPI_SUM, m_cartesian_communicator );
    int eglobal=local_to_global_event(event);
    m_energy_test->record_data( energy, step, write_file, m_myRank, mPath[eglobal] );
 #endif // SW4 backend
@@ -10402,11 +10406,11 @@ gridElev.define(1,1,Nlon,1,Nlat,1,1);
          for (i=1; i<=Nlon; i++)
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-fscanf(gridfile, "%le %le %le", &lonv[i], &latv[j],
+fscanf(gridfile, "%le %le " SW4_SCAN_REAL, &lonv[i], &latv[j],
              &gridElev(1, i, j, 1));
 
 #else // SW4 backend
-ret = fscanf(gridfile, "%le %le %le", &lonv[i], &latv[j], &gridElev(1,i,j,1));
+ret = fscanf(gridfile, "%le %le " SW4_SCAN_REAL, &lonv[i], &latv[j], &gridElev(1,i,j,1));
 
 #endif // SW4 backend
 fclose(gridfile);
@@ -10427,7 +10431,14 @@ fclose(gridfile);
 
       nr=read(fd,lonv,(Nlon+1)*sizeof(double));
       nr=read(fd,latv,(Nlat+1)*sizeof(double));
-      nr=read(fd,gridElev.c_ptr(),Nlon*Nlat*sizeof(double));
+      // Elevations on disk are doubles, independent of the wavefield precision.
+      std::vector<double> row(Nlon);
+      for (int j=1; j<=Nlat; ++j) {
+         const size_t bytes=row.size()*sizeof(double);
+         const ssize_t got=read(fd,row.data(),bytes);
+         CHECK_INPUT(got>=0 && static_cast<size_t>(got)==bytes, "Incomplete binary topography row " << j);
+         for (int i=1;i<=Nlon;++i) gridElev(1,i,j,1)=row[i-1];
+      }
       close(fd);
    }
 
@@ -10708,10 +10719,10 @@ gridElev.define(1,1,Nx,1,Ny,1,1);
       for (i=1; i<=Nx; i++)
 
 #if defined(SW4_USE_RAJA) // SW4 backend
-fscanf(gridfile, "%le %le %le", &xv[i], &yv[j], &gridElev(1, i, j, 1));
+fscanf(gridfile, SW4_SCAN_REAL " " SW4_SCAN_REAL " " SW4_SCAN_REAL, &xv[i], &yv[j], &gridElev(1, i, j, 1));
 
 #else // SW4 backend
-ret = fscanf(gridfile, "%le %le %le", &xv[i], &yv[j], &gridElev(1,i,j,1));
+ret = fscanf(gridfile, SW4_SCAN_REAL " " SW4_SCAN_REAL " " SW4_SCAN_REAL, &xv[i], &yv[j], &gridElev(1,i,j,1));
 
 #endif // SW4 backend
 fclose(gridfile);
@@ -11233,7 +11244,7 @@ CHECK_INPUT( fabs(alpha-mGeoAz) < 1e-6,
 
       // ---------- origin on file
 
-float_sw4 lon0, lat0;
+double lon0, lat0;
       nr = read( fd, &lon0, sizeof(double));
       if( nr != sizeof(double) )
       {
@@ -12785,7 +12796,7 @@ void EW::check_material(vector<Sarray>& a_rho, vector<Sarray>& a_mu,
     float_sw4 local[5] = {limits[0], limits[2], limits[4], limits[7],
                           limits[8]};
     float_sw4 global[5];
-    MPI_Allreduce(local, global, 5, MPI_DOUBLE, MPI_MIN, MPI_COMM_WORLD);
+    MPI_Allreduce(local, global, 5, m_mpifloat, MPI_MIN, MPI_COMM_WORLD);
     limits[0] = global[0];
     limits[2] = global[1];
     limits[4] = global[2];
@@ -12796,7 +12807,7 @@ void EW::check_material(vector<Sarray>& a_rho, vector<Sarray>& a_mu,
     local[2] = limits[5];
     local[3] = limits[6];
     local[4] = limits[9];
-    MPI_Allreduce(local, global, 5, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
+    MPI_Allreduce(local, global, 5, m_mpifloat, MPI_MAX, MPI_COMM_WORLD);
     limits[1] = global[0];
     limits[3] = global[1];
     limits[5] = global[2];
@@ -13031,7 +13042,7 @@ printf("\n\n");
 
 #if defined(SW4_USE_RAJA) // SW4 backend
 #ifndef _OPENMP
-    double* a_ = new float_sw4[n * nc];
+    double* a_ = new double[n * nc];
     double* beta = new double[nc];
     double* gamma = new double[nc];
     int lwork = 3 * n;
@@ -13055,7 +13066,7 @@ for( g = 0 ; g < mNumberOfGrids; g++ )
 
 #if defined(SW4_USE_RAJA) // SW4 backend
 #ifdef _OPENMP
-            double* a_ = new float_sw4[n * nc];
+            double* a_ = new double[n * nc];
             double* beta = new double[nc];
             double* gamma = new double[nc];
             int lwork = 3 * n;

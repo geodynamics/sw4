@@ -653,7 +653,7 @@ static herr_t traverse_func2 (hid_t loc_id, const char *grp_name, const H5L_info
 #else
   H5O_info_t infobuf;
 #endif
-  float data[3];
+  double data[3];
   int isnsew, ret;
 
   ASSERT(operator_data != NULL);

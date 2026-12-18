@@ -455,12 +455,12 @@ MPI_Type_vector( nj, extpadding,    ni,    m_mpifloat, &m_send_type_2dfinest_ext
 
 #ifdef ENABLE_CUDA
   void* ptr;
-  if (cudaMalloc(&ptr, global_variables.buffer_size * 8) != cudaSuccess) {
+  if (cudaMalloc(&ptr, global_variables.buffer_size * sizeof(float_sw4)) != cudaSuccess) {
     std::cerr << "cudaMalloc failed on line " << __LINE__
               << "of parallelStuff.C\n";
     abort();
   } else {
-    std::cout << "Device buffer of size " << global_variables.buffer_size * 8
+    std::cout << "Device buffer of size " << global_variables.buffer_size * sizeof(float_sw4)
               << " bytes allocated in 2D on " << __LINE__ << "\n";
     global_variables.device_buffer = (float_sw4*)ptr;
   }
@@ -468,11 +468,11 @@ MPI_Type_vector( nj, extpadding,    ni,    m_mpifloat, &m_send_type_2dfinest_ext
 
 #ifdef ENABLE_HIP
   void* ptr;
-  if (hipMalloc(&ptr, global_variables.buffer_size * 8) != hipSuccess) {
+  if (hipMalloc(&ptr, global_variables.buffer_size * sizeof(float_sw4)) != hipSuccess) {
     std::cerr << "hipMalloc failed in line __LINE__ of parallelStuff.C\n";
     abort();
   } else {
-    std::cout << "Device buffer of size " << global_variables.buffer_size * 8
+    std::cout << "Device buffer of size " << global_variables.buffer_size * sizeof(float_sw4)
               << " bytes allocated in 2D in __LINE__\n";
     global_variables.device_buffer = (float_sw4*)ptr;
   }
@@ -684,11 +684,11 @@ MPI_Type_commit( &m_send_type1[2*g] );
 
 #ifdef ENABLE_CUDA
   void* ptr;
-  if (cudaMalloc(&ptr, global_variables.buffer_size * 8) != cudaSuccess) {
+  if (cudaMalloc(&ptr, global_variables.buffer_size * sizeof(float_sw4)) != cudaSuccess) {
     std::cerr << "cudaMalloc failed in line __LINE__ of parallelStuff.C\n";
     abort();
   } else {
-    std::cout << "Device buffer of size " << global_variables.buffer_size * 8
+    std::cout << "Device buffer of size " << global_variables.buffer_size * sizeof(float_sw4)
               << " bytes allocated\n";
     global_variables.device_buffer = (float_sw4*)ptr;
   }
@@ -696,11 +696,11 @@ MPI_Type_commit( &m_send_type1[2*g] );
 
 #ifdef ENABLE_HIP
   void* ptr;
-  if (hipMalloc(&ptr, global_variables.buffer_size * 8) != hipSuccess) {
+  if (hipMalloc(&ptr, global_variables.buffer_size * sizeof(float_sw4)) != hipSuccess) {
     std::cerr << "hipMalloc failed in line __LINE__ of parallelStuff.C\n";
     abort();
   } else {
-    std::cout << "Device buffer of size " << global_variables.buffer_size * 8
+    std::cout << "Device buffer of size " << global_variables.buffer_size * sizeof(float_sw4)
               << " bytes allocated\n";
     global_variables.device_buffer = (float_sw4*)ptr;
   }
@@ -1525,7 +1525,7 @@ void EW::AMPI_Sendrecv(float_sw4* a, int scount,
   t1 = SW4_CHRONO_NOW;
 #endif
   if (recvfrom != MPI_PROC_NULL)
-    if (MPI_Irecv(std::get<1>(buf), recv_count, MPI_DOUBLE, recvfrom, rtag,
+    if (MPI_Irecv(std::get<1>(buf), recv_count, m_mpifloat, recvfrom, rtag,
                   comm, &recv_req) != MPI_SUCCESS)
       std::cerr << "MPI_Irecv failed in EW::AMPI_Sendrecv\n";
 
@@ -1535,7 +1535,7 @@ void EW::AMPI_Sendrecv(float_sw4* a, int scount,
     // std::cout<<"SENDING :: "<<sendto<<" ";
     // for(int i=0;i<10;i++) std::cout<<std::get<0>(buf)[i]<<" ";
     // std::cout<<"\n";
-    if (MPI_Isend(std::get<0>(buf), send_count, MPI_DOUBLE, sendto, stag, comm,
+    if (MPI_Isend(std::get<0>(buf), send_count, m_mpifloat, sendto, stag, comm,
                   &send_req) != MPI_SUCCESS)
       std::cerr << "MPI_Isend failed in EW::AMPI_Sendrecv\n";
   }
@@ -1643,17 +1643,17 @@ bool EW::node_core_decomp( int ni, int nj, int& Cx, int& Cy, int& Nx, int &Ny )
 #if defined(ENABLE_CUDA)
   if (async)
     SW4_CheckDeviceError(
-        cudaMemcpyAsync(buf, lbuf, count * bl * 8, cudaMemcpyDeviceToHost, 0));
+        cudaMemcpyAsync(buf, lbuf, static_cast<size_t>(count) * bl * sizeof(*buf), cudaMemcpyDeviceToHost, 0));
   else
     SW4_CheckDeviceError(
-        cudaMemcpy(buf, lbuf, count * bl * 8, cudaMemcpyDeviceToHost));
+        cudaMemcpy(buf, lbuf, static_cast<size_t>(count) * bl * sizeof(*buf), cudaMemcpyDeviceToHost));
 #elif defined(ENABLE_HIP)
   if (async)
     SW4_CheckDeviceError(
-        hipMemcpyAsync(buf, lbuf, count * bl * 8, hipMemcpyDeviceToHost, 0));
+        hipMemcpyAsync(buf, lbuf, static_cast<size_t>(count) * bl * sizeof(*buf), hipMemcpyDeviceToHost, 0));
   else
     SW4_CheckDeviceError(
-        hipMemcpy(buf, lbuf, count * bl * 8, hipMemcpyDeviceToHost));
+        hipMemcpy(buf, lbuf, static_cast<size_t>(count) * bl * sizeof(*buf), hipMemcpyDeviceToHost));
 #endif
 
 #else  // #ifdef SW4_STAGED_MPI_BUFFERS
@@ -1836,10 +1836,10 @@ void EW::putbuffer_device(float_sw4* data, float_sw4* buf,
 
 #if defined(ENABLE_CUDA)
   SW4_CheckDeviceError(
-      cudaMemcpyAsync(lbuf, buf, count * bl * 8, cudaMemcpyHostToDevice, 0));
+      cudaMemcpyAsync(lbuf, buf, static_cast<size_t>(count) * bl * sizeof(*buf), cudaMemcpyHostToDevice, 0));
 #elif defined(ENABLE_HIP)
   SW4_CheckDeviceError(
-      hipMemcpyAsync(lbuf, buf, count * bl * 8, hipMemcpyHostToDevice, 0));
+      hipMemcpyAsync(lbuf, buf, static_cast<size_t>(count) * bl * sizeof(*buf), hipMemcpyHostToDevice, 0));
 #endif
 
 #if !defined(RAJA_ONLY)
@@ -2095,7 +2095,7 @@ void EW::AMPI_Sendrecv2(float_sw4* a, int scount,
   // std::cout<<"send_count "<<send_count<<" recv_count "<<recv_count<<"\n";
   SW4_MARK_BEGIN("MPI_IRECV");
   if (recvfrom != MPI_PROC_NULL)
-    if (MPI_Irecv(std::get<1>(buf), recv_count, MPI_DOUBLE, recvfrom, rtag,
+    if (MPI_Irecv(std::get<1>(buf), recv_count, m_mpifloat, recvfrom, rtag,
                   comm, &recv_req) != MPI_SUCCESS)
       std::cerr << "MPI_Irecv failed in EW::AMPI_Sendrecv\n";
   SW4_MARK_END("MPI_IRECV");
@@ -2105,7 +2105,7 @@ void EW::AMPI_Sendrecv2(float_sw4* a, int scount,
     // for(int i=0;i<10;i++) std::cout<<std::get<0>(buf)[i]<<" ";
     // std::cout<<"\n";
     // SYNC_STREAM;
-    if (MPI_Isend(std::get<0>(buf), send_count, MPI_DOUBLE, sendto, stag, comm,
+    if (MPI_Isend(std::get<0>(buf), send_count, m_mpifloat, sendto, stag, comm,
                   &send_req) != MPI_SUCCESS)
       std::cerr << "MPI_Isend failed in EW::AMPI_Sendrecv\n";
   }

@@ -851,7 +851,7 @@ Parallel_IO* pio = new Parallel_IO( iread, mEW->usingParallelFS(), global, local
 #endif // SW4 backend
 #if defined(SW4_USE_RAJA) // SW4 backend
 float_sw4* material_dble =
-            SW4_NEW(Space::Managed, double[mMaterial[p].m_npts]);
+            SW4_NEW(Space::Managed, float_sw4[mMaterial[p].m_npts]);
 
 #else // SW4 backend
 float_sw4* material_dble = new float_sw4[mMaterial[p].m_npts];

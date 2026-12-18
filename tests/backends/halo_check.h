@@ -1,11 +1,19 @@
 // Explicit test executable only: exercise the production halo transport.
+#include <algorithm>
 #include <array>
 #include <iostream>
 #include <vector>
 
-inline double sw4_halo_value(int phase, int rank, int c, int i, int j, int k)
+// Each exchange tests ownership, component and one coordinate. Together the
+// three exchanges distinguish every cell using exactly representable integers.
+#if defined(SW4_USE_RAJA)
+RAJA_HOST_DEVICE
+#endif
+inline int sw4_halo_value(int phase, int size, int rank, int nc, int c,
+                          int width, int lower, int i, int j, int k)
 {
-   return phase*1e11 + rank*1e8 + c*1e6 + (k+100)*10000 + (j+100)*100 + i+100;
+   const int coordinate = phase == 0 ? i : (phase == 1 ? j : k);
+   return ((phase * size + rank) * nc + c - 1) * width + (coordinate - lower);
 }
 
 static int sw4_check_halos(EW& ew)
@@ -42,6 +50,14 @@ static int sw4_check_halos(EW& ew)
             je-(ew.m_neighbor[3]!=MPI_PROC_NULL ? padding:0)}};
          std::vector<int> bounds(4*size);
          MPI_Allgather(owned.data(),4,MPI_INT,bounds.data(),4,MPI_INT,ew.m_cartesian_communicator);
+         int lower=std::min({ib,jb,kb}), upper=std::max({ie,je,ke});
+         MPI_Allreduce(MPI_IN_PLACE,&lower,1,MPI_INT,MPI_MIN,ew.m_cartesian_communicator);
+         MPI_Allreduce(MPI_IN_PLACE,&upper,1,MPI_INT,MPI_MAX,ew.m_cartesian_communicator);
+         const int width=upper-lower+1;
+         if(3LL*size*21*width > (1<<24)) {
+            if(!rank) std::cerr<<"Halo fixture exceeds the exact FP32 sentinel range"<<std::endl;
+            return 1;
+         }
          for(int nc: {1,3,4,21}) {
             Sarray field(nc,ib,ie,jb,je,kb,ke);
             for(int phase=0;phase<3;++phase) {
@@ -55,12 +71,12 @@ static int sw4_check_halos(EW& ew)
                   int cell=component_major ? index%(ni*nj*nk):index/nc;
                   int c=component_major ? index/(ni*nj*nk)+1:index%nc+1;
                   int i=ib+cell%ni,j=jb+(cell/ni)%nj,k=kb+cell/(ni*nj);
-                  data[index]=phase*1e11+rank*1e8+c*1e6+(k+100)*10000+(j+100)*100+i+100;
+                  data[index]=sw4_halo_value(phase,size,rank,nc,c,width,lower,i,j,k);
                });
 #else
                for(int k=kb;k<=ke;++k) for(int j=jb;j<=je;++j)
                   for(int i=ib;i<=ie;++i) for(int c=1;c<=nc;++c)
-                     field(c,i,j,k)=sw4_halo_value(phase,rank,c,i,j,k);
+                     field(c,i,j,k)=sw4_halo_value(phase,size,rank,nc,c,width,lower,i,j,k);
 #endif
                ew.communicate_array(field,g);
                for(int j=jb;j<=je;++j) for(int i=ib;i<=ie;++i) {
@@ -73,7 +89,7 @@ static int sw4_check_halos(EW& ew)
                      }
                   if(owner<0) { ++errors; continue; }
                   for(int k=kb;k<=ke;++k) for(int c=1;c<=nc;++c)
-                     if(field(c,i,j,k)!=sw4_halo_value(phase,owner,c,i,j,k)) ++errors;
+                     if(field(c,i,j,k)!=sw4_halo_value(phase,size,owner,nc,c,width,lower,i,j,k)) ++errors;
                }
             }
          }

@@ -19,7 +19,7 @@
 #include <mpi.h>
 #endif // SW4 backend
 #ifdef ENABLE_FFTW
-#include <fftw3-mpi.h>
+#include "Sw4Fftw.h"
 #endif
 
 #if defined(SW4_USE_RAJA) // SW4 backend
@@ -372,8 +372,8 @@ void RandomizedMaterial::gen_random_mtrl_fft3d_fftw( int n1g, int n2g, int n3g,
   // 1. Generate Fourier modes and setup FFTW plan
 
   get_fourier_modes(uc, n1, ib1, n1g, n2g, n3g, Lx, Ly, Lz, hurst, m_seed);
-  fftw_plan plan = fftw_mpi_plan_dft_3d(
-      n1g, n2g, n3g, (fftw_complex*)uc, (fftw_complex*)uc,
+  SW4_FFTW(plan) plan = SW4_FFTW(mpi_plan_dft_3d)(
+      n1g, n2g, n3g, (SW4_FFTW(complex)*)uc, (SW4_FFTW(complex)*)uc,
       mEW->m_cartesian_communicator, FFTW_BACKWARD, FFTW_ESTIMATE);
   // 2. Enforce symmetries
   int r1 = (n1g - 1) / 2, r2 = (n2g - 1) / 2, r3 = (n3g - 1) / 2;
@@ -498,8 +498,8 @@ void RandomizedMaterial::gen_random_mtrl_fft3d_fftw( int n1g, int n2g, int n3g,
   delete[] req;
 
   // 3. Transform back
-  fftw_execute(plan);
-  fftw_destroy_plan(plan);
+  SW4_FFTW(execute)(plan);
+  SW4_FFTW(destroy_plan)(plan);
 
   size_t size = static_cast<size_t>(n1) * n2g * n3g;
   float_sw4* u = new float_sw4[size];
@@ -547,7 +547,7 @@ void RandomizedMaterial::gen_random_mtrl_fft3d_fftw( int n1g, int n2g, int n3g,
 // 1. Generate Fourier modes and setup FFTW plan
 
    get_fourier_modes( uc, n1, ib1, n1g, n2g, n3g, Lx, Ly, Lz, hurst, m_seed );
-   fftw_plan plan = fftw_mpi_plan_dft_3d( n1g, n2g, n3g, (fftw_complex*)uc, (fftw_complex*)uc,
+   SW4_FFTW(plan) plan = SW4_FFTW(mpi_plan_dft_3d)( n1g, n2g, n3g, (SW4_FFTW(complex)*)uc, (SW4_FFTW(complex)*)uc,
                                           mEW->m_cartesian_communicator, FFTW_BACKWARD, FFTW_ESTIMATE );
 // 2. Enforce symmetries
    int r1=(n1g-1)/2, r2=(n2g-1)/2, r3=(n3g-1)/2;
@@ -695,8 +695,8 @@ void RandomizedMaterial::gen_random_mtrl_fft3d_fftw( int n1g, int n2g, int n3g,
    delete[] req;
 
 // 3. Transform back
-   fftw_execute(plan);
-   fftw_destroy_plan(plan);
+   SW4_FFTW(execute)(plan);
+   SW4_FFTW(destroy_plan)(plan);
 
    size_t size=static_cast<size_t>(n1)*n2g*n3g;
    float_sw4* u = new float_sw4[size];
@@ -760,7 +760,7 @@ void RandomizedMaterial::get_fourier_modes( complex<float_sw4>* uhat, int n1, in
             if( k3 > r3 )
                k3eff = k3-n3;
             uhat[k3+n3*k2+n2*n3*(k1-ib1)] = (A0isq2/pow(1+tpi2*(k1eff*k1eff*ll1+k2eff*k2eff*ll2+k3eff*k3eff*ll3),hhalf))
-               *exp(I*udist(generator));
+               *exp(I * static_cast<float_sw4>(udist(generator)));
                //	       *(ndist(generator)+I*ndist(generator));
             //	       *(1+I);
          }
