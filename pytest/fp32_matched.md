@@ -118,3 +118,31 @@ pointwise error and the greater of 10 μm/s or 100 ppm for the signed
 mean difference. This retains 10 μm/s protection when little motion
 remains and accommodates an energetic late window. FP64 still uses the
 original GeoDyn comparison.
+
+## Stretched Cartesian energy
+
+The matched FP32 mode checks the two 50 s fixtures energy-mr-sg-order2-1
+and energy-mr-sg-order4-1 against the corresponding reviewed FP64 log.
+It requires the exact deck and FP64 archive hashes, matched clock and
+MPI layout, four-byte wavefields and a complete positive finite series.
+Both histories use their own third sample as the normalization and
+the third FP32 energy must agree with the FP64 value within 100 ppm.
+
+Use three absolute limits on the signed, normalized FP32 minus FP64
+history. The largest raw one-step change is limited to 200 ppm. The
+range of a rolling half-second mean is limited to 50 ppm. The final
+five-second mean minus the initial five-second mean is limited to 25 ppm
+in either direction. The windows contain the nearest whole number of
+cycles for each matched 50 s deck.
+
+The raw allowance is deliberately wider because the global diagnostic
+takes a second difference of three stored time levels with large
+corner weights. An earlier measurement-only FP32 rounding control
+produced a 117 ppm one-step change. The half-second and five-second
+limits keep tighter checks on sustained changes and drift. These
+are test-specific bounds on normalized energy. They do not bound
+local displacement error or guarantee detection of a 100 ppm error
+confined to one sample. Archived perturbations of both signs tested
+the one-step, sustained and drift checks independently. Without
+--fp32-reference the original signed positive-step test is used,
+as it is for all FP64 runs.
