@@ -6,11 +6,13 @@ import math
 from pathlib import Path
 import re
 
+import fp32_supergrid_energy
+
 ORDER_FOUR = {"flat-twi", "gauss-sg-mr", "gausshill-el", "gausshill-att"}
 TRANSIENT = {"lamb", "pointsource-sg"}
 ORDER_MATCHED = {"gauss-twi", "refine-att-2nd"} | TRANSIENT
 ORDER_ALLOWANCE = math.log2(1.10 / 0.90)
-ENERGY = {"energy-nomr-2nd-1", "energy-mr-4th-1", "energy-1"}
+ENERGY = {"energy-nomr-2nd-1", "energy-mr-4th-1", "energy-1"} | fp32_supergrid_energy.CASES
 STEP_LIMIT = 1e-8
 FIELD_CASES = {"flat-twi-3", "gauss-sg-mr-3", "gauss-twi-3", "gausshill-att-3", "gausshill-el-3", "refine-att-2", "refine-el-1", "refine-el-2", "tw-att-2", "tw-att-3", "tw-topo-att-2", "tw-topo-att-3"}
 
@@ -195,6 +197,10 @@ class MatchedFP32:
         if layout != ref_layout or any(not math.isclose(a, b, rel_tol=2e-6, abs_tol=1e-12)
                                       for a, b in zip(clock, ref_clock)):
             raise ValueError("FP32 and FP64 clock or MPI/device layout differs")
+        if case in fp32_supergrid_energy.CASES:
+            fp32_supergrid_energy.compare(series(current, 1), series(ref_file, 1),
+                                          layout[-1], clock[1] - clock[0])
+            return
         if case in ENERGY:
             energy_metrics(series(current, 1), series(ref_file, 1), case == "energy-1")
             return
