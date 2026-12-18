@@ -243,6 +243,7 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
     num_skip=0
     matched = None
     loh_consistency = None
+    geodyn_consistency = None
     fp32_run = False
     if fp32_reference is not None:
         try:
@@ -335,6 +336,11 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                     if loh_consistency is None:
                         loh_consistency = Loh1Consistency()
                     loh_before = product_stamps()
+                check_geodyn = matched is not None and result_file in ('whi.log', 'geodynbc.log')
+                if check_geodyn and result_file == 'geodynbc.log':
+                    from fp32_geodyn import FILES
+                    geodyn_before = {name: fp32_matched.output_stamp(Path(case_dir, name))
+                                     for name in FILES}
                 sw4_stdout_file = open(case_dir + '.out', 'wt')
                 sw4_stderr_file = open(case_dir + '.err', 'wt')
 
@@ -391,7 +397,7 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
 
                 fp32_case = False
                 matched_log = Path(case_dir + '.out')
-                if matched_case:
+                if matched_case or check_geodyn:
                     try:
                         fp32_case = fp32_matched.wavefield_width(
                             matched_log.read_text(errors="replace")) == 4
@@ -402,7 +408,7 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                         num_fail += 1
                         fp32_run = True
                         continue
-                if fp32_case:
+                if fp32_case and matched_case:
                     try:
                         if fp32_matched.output_stamp(output) == before_run:
                             raise ValueError("Missing or stale solver output: {}".format(output))
@@ -420,9 +426,27 @@ def main_test(sw4_exe_dir="optimize_mp", pytest_dir ="none", testing_level=0, mp
                     import verify_geodynbc
                     success = True
                     verify_geodynbc.whiwriter(pytest_dir)
+                    if fp32_case:
+                        from fp32_geodyn import GeodynFP32
+                        try:
+                            geodyn_consistency = GeodynFP32(matched.archive)
+                            geodyn_consistency.verify_source(Path(sw4_input_file), matched_log)
+                        except (OSError, KeyError, ValueError, ArithmeticError) as exc:
+                            print('Invalid FP32 GeoDyn source: {}'.format(exc))
+                            success = False
                 elif result_file == 'geodynbc.log':
                     import verify_geodynbc
-                    success = verify_geodynbc.verify(pytest_dir, 1e-5)
+                    if fp32_case:
+                        try:
+                            if geodyn_consistency is None:
+                                raise ValueError('Missing FP32 GeoDyn source stage')
+                            geodyn_consistency.verify_receiver(Path(sw4_input_file), matched_log, geodyn_before)
+                            success = True
+                        except (OSError, KeyError, ValueError, ArithmeticError) as exc:
+                            print('Invalid FP32 GeoDyn receiver: {}'.format(exc))
+                            success = False
+                    else:
+                        success = verify_geodynbc.verify(pytest_dir, 1e-5)
                 elif result_file == 'hdf5.log':
                     import verify_hdf5
                     success = True

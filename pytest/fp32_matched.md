@@ -98,3 +98,23 @@ finite where FP64 discretization error is very small. It applies to
 displacement and each configured attenuation field independently and
 requires matched coordinates, clocks and ownership. Existing pre-floor
 convergence checks still apply. The standard FP64 comparators are unchanged.
+
+## GeoDyn coupling
+
+The matched FP32 mode runs the original WHI generator and verifies that its
+six boundary faces match the reviewed FP64 fixture. It checks the shape,
+time metadata and each face and component, with 100 ppm peak and relative
+L2 limits for active components and a 10 μm/s absolute limit for near-zero
+components (reference peak at most 0.1 m/s). The coupled run must use the
+same generated stream and match the reviewed MPI layout, clock and station
+metadata. Both generator and consumer fixtures use the moment-rate LOH1
+source. The displacement-labeled records represent physical velocity here.
+
+Coupled receivers use the same 100 ppm active-channel and 10 μm/s
+near-zero tests, plus the 100 μm/s limit from LOH1 as a full-record cap.
+The final 10% has separate pointwise and signed mean checks. These use
+the greater of 10 μm/s or 0.1% of the reference tail peak for the
+pointwise error and the greater of 10 μm/s or 100 ppm for the signed
+mean difference. This retains 10 μm/s protection when little motion
+remains and accommodates an energetic late window. FP64 still uses the
+original GeoDyn comparison.
