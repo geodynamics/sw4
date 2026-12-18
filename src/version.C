@@ -30,6 +30,7 @@
 // # along with this program; if not, write to the Free Software
 // # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307, USA 
 #include "version.h"
+#include "sw4.h"
 #include <sstream>
 
 using namespace std;
@@ -61,6 +62,7 @@ namespace ewversion
                   << "  Compiled on: " << when << std::endl
                   << "  By user:     " << madeby << std::endl
                   << "  Machine:     " << hostname << std::endl
+                  << "  Wavefield scalar size: " << sizeof(float_sw4) << " bytes" << std::endl
                   << "  Compiler:    " << compiler << std::endl
                   << "  3rd party include dir: " << incdir << ", and library dir: " << libdir << std::endl
                   << "----------------------------------------------------------------" << std::endl;

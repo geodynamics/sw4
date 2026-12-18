@@ -118,14 +118,14 @@ float_sw4 SuperGrid::dampingCoeff(float_sw4 x) const
 
 float_sw4 SuperGrid::stretching( float_sw4 x ) const
 { // this function satisfies 0 < epsL <= f <= 1
-  return 1-(1-m_epsL)*PsiAux(x); // PsiAux(x) = psi(x) in our papers
+  return 1.0 - (1.0 - m_epsL) * PsiAux(x); // PsiAux(x) = psi(x) in our papers
 }
 
-float_sw4 SuperGrid::PsiAux(float_sw4 x) const
+double SuperGrid::PsiAux(float_sw4 x) const
 { // PsiAux = psi in our papers
 // this function is zero for m_x0+m_width <= x <= m_x1-m_width
 // and one for x=m_x0 and x=m_x1
-  float_sw4 f=0.;
+  double f=0.;
   if (m_left && x < m_x0+m_width)
 // the following makes the damping transition in 0 <= x <= m_width
     f=Psi0( (m_x0 + m_width - x)/m_width); 
@@ -167,9 +167,11 @@ float_sw4 SuperGrid::linTaper(float_sw4 x) const
 
 
 // used for damping coefficient
-float_sw4 SuperGrid::Psi0(float_sw4 xi) const
+// The C5 taper cancels large terms near xi=1. Evaluate it in double
+// so roundoff cannot make the supergrid stretching negative.
+double SuperGrid::Psi0(double xi) const
 {
-   float_sw4 f;
+   double f;
    if (xi<=0.)
       f = 0;
    else if (xi>=1.)

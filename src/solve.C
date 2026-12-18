@@ -661,6 +661,13 @@ void EW::solve( vector<Source*> & a_Sources, vector<TimeSeries*> & a_TimeSeries,
   //   int idbg=57, jdbg=101, kdbg=1, gdbg=0;
   //   bool dbgowner=interior_point_in_proc(idbg,jdbg,gdbg);
 
+#ifdef SW4_SINGLE_PRECISION
+  // Reference the cycle number to preserve the sampling clock over long runs.
+  // A checkpoint can supply a start time offset from the current input deck.
+  const double clockOffset=double(t)-static_cast<float_sw4>(
+      double(mTstart)+double(beginCycle-1)*mDt);
+#endif
+
   for( int currentTimeStep = beginCycle; currentTimeStep <= mNumberOfTimeSteps[event]; currentTimeStep++)
   {    
     if( m_output_detailed_timing )
@@ -997,7 +1004,11 @@ void EW::solve( vector<Source*> & a_Sources, vector<TimeSeries*> & a_TimeSeries,
     //      }
 
 // increment time
+#ifdef SW4_SINGLE_PRECISION
+    t=static_cast<float_sw4>(clockOffset+double(mTstart)+double(currentTimeStep)*mDt);
+#else
     t += mDt;
+#endif
 
 // periodically, print time stepping info to stdout
     printTime( currentTimeStep, t, currentTimeStep == mNumberOfTimeSteps[event] ); 
@@ -2188,7 +2199,7 @@ void EW::check_displacement_continuity( Sarray& Uf, Sarray& Uc, int gf, int gc )
 
    nkf = m_global_nz[gf];
 
-   float_sw4 l2err=0, l2err_global=0;
+   double l2err=0, l2err_global=0;
    
 // for i=2*ic-1 and j=2*jc-1: Enforce continuity of displacements and normal stresses along the interface
    for( int jc= jcb ; jc <= jce ; jc++ )

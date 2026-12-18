@@ -28,6 +28,19 @@ rechdf5 infile=stations.h5 outfile=second.h5 writeEvery=2
 """
 
 
+def check_rotated(root):
+    # Rank zero writes the header even for receivers owned by another rank.
+    for name, labels, axes in (
+        ("remote", ("X", "Y", "Z"), ((27, 90), (117, 90), (0, 180))),
+        ("curl", ("Curlx", "Curly", "Curlz"), ((90, 90), (0, 90), (0, 0))),
+    ):
+        with h5py.File(root / (name + ".h5")) as stream:
+            for label, (azimuth, inclination) in zip(labels, axes):
+                group = stream[name]
+                assert group[label + "CMPAZ"][0] == azimuth
+                assert group[label + "CMPINC"][0] == inclination
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sw4", required=True, type=Path)
@@ -73,11 +86,27 @@ def main():
                     group = stream[station]
                     assert int(group["ISNSEW"][0]) == orientation
                     assert int(group["NPTS"][0]) == 5
-                    for component in components:
+                    # Azimuth is clockwise from north, inclination from up.
+                    angles = ((90, 90), (0, 90), (0, 0)) if orientation else (
+                        (0, 90), (90, 90), (0, 180))
+                    for component, (az, inc) in zip(components, angles):
+                        assert group[component + "CMPAZ"][0] == az
+                        assert group[component + "CMPINC"][0] == inc
                         values = group[component][:]
                         assert values.shape == (5,)
                         assert np.all(np.isfinite(values))
                     assert np.max(np.abs(group[components[0]][:])) > 0
+        rotated = root / "rotated"
+        rotated.mkdir()
+        deck = INPUT.split("rec x=")[0].replace("grid h=", "grid az=27 h=")
+        for name, mode, nsew in (("remote", "displacement", 0), ("curl", "curl", 1)):
+            deck += (f"rec x=2600 y=2600 z=200 file={name} nsew={nsew} "
+                     f"variables={mode} usgsformat=0 sacformat=0 hdf5format=1 "
+                     f"hdf5file={name}.h5\n")
+        (rotated / "case.in").write_text(deck)
+        subprocess.run([args.launcher, "-n", str(args.tasks), str(sw4), "case.in"],
+                       cwd=rotated, env=env, timeout=120, check=True)
+        check_rotated(rotated)
         # Unreadable coordinates must stop parsing before the solver starts.
         with h5py.File(root / "stations.h5", "r+") as stream:
             group = stream.create_group("sta03")

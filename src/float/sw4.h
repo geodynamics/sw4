@@ -1,7 +1,9 @@
 #ifndef SW4_H
 #define SW4_H
 
+#define SW4_SINGLE_PRECISION 1
 #define float_sw4 float
+#define SW4_SCAN_REAL "%f"
 
 //enum boundaryConditionType { bStressFree, bDirichlet, bSuperGrid, bPeriodic, bCCInterface, bRefInterface, bAEInterface,
 // bProcessor, bNone };

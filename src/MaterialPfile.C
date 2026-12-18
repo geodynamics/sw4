@@ -411,7 +411,7 @@ void MaterialPfile::read_pfile( )
 
    // Line 2
    CHECK_INPUT( fgets(buf,bufsize,fd) != NULL, "Error line 2 in pfile header not found\n");
-   nread = sscanf(buf,"%le", &m_h);
+   nread = sscanf(buf, SW4_SCAN_REAL, &m_h);
    CHECK_INPUT(nread==1, "Error reading 2nd line of header, nread= " << nread << " but expected 1\n" );
 
    // Line 3
@@ -426,7 +426,7 @@ void MaterialPfile::read_pfile( )
 
    // Line 5
    CHECK_INPUT( fgets(buf,bufsize,fd) != NULL, "Error line 5 in pfile header not found\n");
-   nread = sscanf(buf,"%i %le %le", &m_nmaxdepth, &m_depthmin, &m_depthmax);
+   nread = sscanf(buf, "%i " SW4_SCAN_REAL " " SW4_SCAN_REAL, &m_nmaxdepth, &m_depthmin, &m_depthmax);
    CHECK_INPUT(nread==3, "Error reading 5th line of header, nread= " << nread << " but expected 3\n" );
 
    // Line 6
@@ -544,7 +544,7 @@ void MaterialPfile::read_pfile( )
    
    int kk, ndepth, line=7;
 
-   float_sw4 zc, vp, vs, rho, qp, qs;
+   double zc, vp, vs, rho, qp, qs;
 	          
    if( !m_coords_geographic ) // cartesian
    {
@@ -554,7 +554,7 @@ void MaterialPfile::read_pfile( )
        {
             CHECK_INPUT( fgets(buf,bufsize,fd) != NULL, "Error in pfile profile header at coordinate " 
 			                              << ix << " " << jy << "\n" );
-	    nread = sscanf(buf,"%le %le %i", &m_x[ix], &m_y[jy], &ndepth);
+	    nread = sscanf(buf, SW4_SCAN_REAL " " SW4_SCAN_REAL " %i", &m_x[ix], &m_y[jy], &ndepth);
 	    CHECK_INPUT(nread==3, "Error reading 1st line of profile at " << ix << " " << jy 
 			<< " nread= " << nread << " but expected 3\n" );
 	    line++;

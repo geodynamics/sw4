@@ -108,7 +108,8 @@ TimeSeries::TimeSeries( EW* a_ew, std::string fileName, std::string staName, rec
   m_epi_lon(-122.5),
   m_epi_depth(0.0),
   m_epi_time_offset(0.0),
-  m_x_azimuth(0.0),
+  // Rank zero creates HDF5 headers even for stations owned by another rank.
+  m_x_azimuth(a_ew->getGridAzimuth()),
   mBinaryMode(true),
   //  m_utc_set(false),
   //  m_utc_offset_computed(false),
@@ -330,8 +331,6 @@ TimeSeries::TimeSeries( EW* a_ew, std::string fileName, std::string staName, rec
       mRecordedFloats = static_cast<float**>(0);
   
 // do some misc pre computations
-   m_x_azimuth = a_ew->getGridAzimuth(); // degrees
-  
    double xd, yd, lond, latd;
    xd=mX;
    yd=mY;
@@ -778,9 +777,9 @@ void TimeSeries::writeFile( string suffix )
      	ux << filePrefix.str() << "curlx";
      	uy << filePrefix.str() << "curly";
      	uz << filePrefix.str() << "curlz";
-	azimx = m_x_azimuth;
-	azimy = m_x_azimuth+90.;
-	updownang = 180;
+	azimx = m_xyzcomponent ? m_x_azimuth : 90.;
+	azimy = m_xyzcomponent ? m_x_azimuth+90. : 0.;
+	updownang = m_xyzcomponent ? 180. : 0.;
      	msg << "[curlx|curly|curlz]" << endl;
      }
      else if( m_mode == Strains )
@@ -1228,8 +1227,11 @@ write_sac_format(int npts, char *ofile, float *y, float btime, float dt, char *v
   setfhv( nm[2], depmen, nerr);
   setnhv( nm[3], npts,nerr);
   setfhv( nm[4], dt  ,nerr);
-  setfhv( nm[5], btime  ,nerr);
-  e = btime + (npts -1 )*dt;
+  // SAC uses an integer millisecond epoch. All relative times must
+  // include the part of the SW4 microsecond epoch that it cannot store.
+  const float utc_remainder = (m_utc[6] % 1000)*1.e-6;
+  setfhv( nm[5], btime + utc_remainder, nerr);
+  e = btime + utc_remainder + (npts -1 )*dt;
   setfhv( nm[6], e, nerr);
   setlhv( nm[7], 1, nerr);
   setlhv( nm[8], 1, nerr);
@@ -1248,7 +1250,7 @@ write_sac_format(int npts, char *ofile, float *y, float btime, float dt, char *v
      setnhv( nm[12], m_utc[3], nerr);
      setnhv( nm[13], m_utc[4], nerr);
      setnhv( nm[14], m_utc[5], nerr);
-     setnhv( nm[15], m_utc[6], nerr);
+     setnhv( nm[15], m_utc[6]/1000, nerr);
      //  }
      //  else
      //  {
@@ -1273,7 +1275,7 @@ write_sac_format(int npts, char *ofile, float *y, float btime, float dt, char *v
   setfhv( nm[20], m_epi_lon, nerr);
   setfhv( nm[21], m_epi_depth/1000.0, nerr); // in km, not meters
   // time offset for epicenter source
-  setfhv( nm[22], m_epi_time_offset, nerr);
+  setfhv( nm[22], m_epi_time_offset + utc_remainder, nerr);
 
   // set inclination and azimuthal angle
   setfhv( nm[23], cmpinc, nerr);
@@ -1328,7 +1330,7 @@ write_hdf5_format(int npts, hid_t grp, float *y, float btime, float dt, char *va
   count = (hsize_t)(write_npts - m_nptsWritten);
 
   if (is_debug) {
-    printf("dset %s, start=%llu, count=%llu, write_npts=%d, nptswritten=%d\n", var, start, count, write_npts, m_nptsWritten);
+    printf("dset %s, start=%llu, count=%llu, write_npts=%d, nptswritten=%d\n", var, static_cast<unsigned long long>(start), static_cast<unsigned long long>(count), write_npts, m_nptsWritten);
     fflush(stdout);
   }
 
@@ -1381,7 +1383,7 @@ void TimeSeries::write_usgs_format(string a_fileName)
    fprintf(fd, "# Scenario: %s\n", "test"/*a_ew->m_scenario.c_str()*/);
 //   if( m_utc_set )
 // AP: micro-second field is padded from left with 0, i.e., 1 micro sec gets written as 001, second is also padded by a zero, if needed
-   fprintf(fd, "# Date: UTC  %02i/%02i/%i:%i:%i:%02i.%.3i\n", m_utc[1], m_utc[2], m_utc[0], m_utc[3],
+   fprintf(fd, "# Date: UTC  %02i/%02i/%i:%i:%i:%02i.%.6i\n", m_utc[1], m_utc[2], m_utc[0], m_utc[3],
 	   m_utc[4], m_utc[5], m_utc[6] );
       //   else
       //      fprintf(fd, "# Date: %i-%s-%i\n", mEventDay, mname[mEventMonth].c_str(), mEventYear);
@@ -1593,7 +1595,7 @@ void TimeSeries::readFile( EW *ew, bool ignore_utc )
 		  cout << "geographic ";
 	       cout << "components " << endl;
 	    }
-	    float_sw4 tstart, dt, td, ux, uy, uz;
+	    double tstart, dt, td, ux, uy, uz;
 	    int nlines = 0;
 	    if( fscanf(fd,"%le %le %le %le",&tstart,&ux,&uy,&uz) != EOF )
 	       nlines++;
@@ -2849,7 +2851,7 @@ void TimeSeries::add( TimeSeries& A, TimeSeries& B, double wghA, double wghB )
 //-----------------------------------------------------------------------
 float_sw4 TimeSeries::utc_distance( int utc1[7], int utc2[7] )
 {
-   // Compute time in seconds between two [y,M,d,h,m,s,ms] times
+   // Compute time in seconds between two [y,M,d,h,m,s,microseconds] times
    // returns utc2-utc1 in seconds.
 
    int start[7], finish[7];
@@ -2888,7 +2890,7 @@ float_sw4 TimeSeries::utc_distance( int utc1[7], int utc2[7] )
 	 }
       }
       d = d + finish[2]-start[2];
-      // Convert days,min,secs, and msecs to seconds
+      // Convert days, minutes, seconds and microseconds to seconds
       float_sw4 sg = 1;
       if( !onesmallest )
          sg = -1;
@@ -3420,7 +3422,9 @@ void TimeSeries::readSACheader( const char* fname, float_sw4& dt, float_sw4& t0,
    utc[3] = int35[2];
    utc[4] = int35[3];
    utc[5] = int35[4];
-   utc[6] = int35[5];
+   CHECK_INPUT(0 <= int35[5] && int35[5] < 1000,
+               "Invalid SAC millisecond field in " << fname);
+   utc[6] = 1000*int35[5];
    npts   = int35[9];
 }
 

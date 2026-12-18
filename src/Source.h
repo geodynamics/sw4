@@ -52,7 +52,7 @@ class Source
 public:
   
   Source(EW * a_ew, float_sw4 frequency, float_sw4 t0,
-	 float_sw4 x0, float_sw4 y0, float_sw4 z0,
+	 double x0, double y0, double z0,
 	 float_sw4 Mxx,
 	 float_sw4 Mxy,
 	 float_sw4 Mxz,
@@ -66,7 +66,7 @@ public:
 	 float_sw4* pars=NULL, int npars=0, int* ipars=NULL, int nipars=0, bool correctForMu=false );
 
   Source(EW * a_ew, float_sw4 frequency, float_sw4 t0,
-         float_sw4 x0, float_sw4 y0, float_sw4 z0,
+         double x0, double y0, double z0,
          float_sw4 Fx,
          float_sw4 Fy,
          float_sw4 Fz,
@@ -85,9 +85,9 @@ public:
    bool m_timeFuncIsReady;
    void prepareTimeFunc(bool doFilter, float_sw4 sw4TimeStep, int sw4TimeSamples, Filter *sw4_filter);
 
-  float_sw4 getX0() const;
-  float_sw4 getY0() const;
-  float_sw4 getZ0() const;
+  double getX0() const;
+  double getY0() const;
+  double getZ0() const;
   float_sw4 getDepth() const;
   bool ignore() const {return mIgnore;}
   bool myPoint(){ return m_myPoint; }
@@ -177,7 +177,8 @@ public:
 
   bool m_myPoint;
   bool m_zRelativeToTopography;
-  float_sw4 mX0,mY0,mZ0;
+  // Retain sub-grid source locations on either side of a refinement interface.
+  double mX0,mY0,mZ0;
   float_sw4* mPar;
   int* mIpar;
   int mNpar, mNipar;

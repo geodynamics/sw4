@@ -2,7 +2,7 @@
 #include <vector>
 #include <iostream>
 #ifdef ENABLE_FFTW
-#include <fftw3-mpi.h>
+#include "Sw4Fftw.h"
 #endif
 
 #include "AllDims.h"
@@ -101,7 +101,7 @@ AllDims::AllDims( int nprocs, int ibg, int ieg, int jbg, int jeg,
 
 #ifdef ENABLE_FFTW
    ptrdiff_t ni, ib;
-   ptrdiff_t fftw_alloc_local = fftw_mpi_local_size_3d( nig, njg, nkg, m_communicator, &ni, &ib );
+   ptrdiff_t fftw_alloc_local = SW4_FFTW(mpi_local_size_3d)( nig, njg, nkg, m_communicator, &ni, &ib );
    m_fftw_alloc_local = static_cast<size_t>(fftw_alloc_local);
 #else
    ptrdiff_t ni, ib;

@@ -28,7 +28,10 @@ class CurvilinearInterface2
    int m_number_mechanisms;
    std::vector<Sarray> m_muve_f, m_lambdave_f, m_muve_c, m_lambdave_c;
 
-   float_sw4* m_mass_block;
+   double* m_mass_block;
+#ifdef SW4_SINGLE_PRECISION
+   void solve_interface_double(Sarray& uc, Sarray& rhs, float_sw4 time);
+#endif
    int* m_ipiv_block;
    bool m_memory_is_allocated;
 

@@ -428,7 +428,7 @@ int createTimeSeriesHDF5File(vector<TimeSeries*> & TimeSeries, int totalSteps, f
   /* else if( mode == TimeSeries::??) */
       /* createWriteAttrStr(fid, "Unit", "m/s/s"); */
 
-  float cmpazs[9] = {0}, cmpincs[9] = {0};
+  float cmpazs[3], cmpincs[3];
 
   for (int ts=0; ts<TimeSeries.size(); ts++)
   {
@@ -467,13 +467,16 @@ int createTimeSeriesHDF5File(vector<TimeSeries*> & TimeSeries, int totalSteps, f
 
     createWriteAttr(grp, "ISNSEW", H5T_NATIVE_INT, attr_space1, &isnsew);
 
-    cmpazs[0] = TimeSeries[ts]->getXaz();
-    cmpazs[1] = TimeSeries[ts]->getXaz()+90.;
+    mode = TimeSeries[ts]->getMode();
+    const bool geographic = !xyzcomponent &&
+       (mode == TimeSeries::Displacement || mode == TimeSeries::Velocity ||
+        mode == TimeSeries::Curl);
+    cmpazs[0] = geographic ? 90. : TimeSeries[ts]->getXaz();
+    cmpazs[1] = geographic ? 0. : TimeSeries[ts]->getXaz()+90.;
     cmpazs[2] = 0.;
     cmpincs[0] = 90.;
     cmpincs[1] = 90.;
-    cmpincs[2] = 180.;
-    mode         = TimeSeries[ts]->getMode();
+    cmpincs[2] = geographic ? 0. : 180.;
     // Datasets
     if( mode == TimeSeries::Displacement )
     {
@@ -489,7 +492,6 @@ int createTimeSeriesHDF5File(vector<TimeSeries*> & TimeSeries, int totalSteps, f
           dset_names[0] = "EW";
           dset_names[1] = "NS";
           dset_names[2] = "UP";
-          cmpincs[2] = 0.;
        }
     }
     else if( mode == TimeSeries::Velocity )
@@ -506,7 +508,6 @@ int createTimeSeriesHDF5File(vector<TimeSeries*> & TimeSeries, int totalSteps, f
           dset_names[0] = "Vew";
           dset_names[1] = "Vns";
           dset_names[2] = "Vup";
-          cmpincs[2] = 0.;
        }
     }
     else if( mode == TimeSeries::Div )
@@ -554,6 +555,12 @@ int createTimeSeriesHDF5File(vector<TimeSeries*> & TimeSeries, int totalSteps, f
     // Include the sample at step zero and every eligible sample thereafter.
     total_dims = 1 + ((hsize_t)totalSteps - 1) / station_downsample;
     for (int i = 0; i < ndset; i++) {
+      // Match the descriptive axes in TimeSeries::writeFile for tensors.
+      int axis = i;
+      if (mode == TimeSeries::Strains && i >= 3)
+        axis = 0;
+      else if (mode == TimeSeries::DisplacementGradient)
+        axis = i == 4 ? 1 : i == 8 ? 2 : 0;
       dset_space = H5Screate_simple(1, &total_dims, NULL);
       dset = H5Dcreate(grp, dset_names[i].c_str(), H5T_NATIVE_FLOAT, dset_space,
                        H5P_DEFAULT, dcpl, H5P_DEFAULT);
@@ -564,13 +571,13 @@ int createTimeSeriesHDF5File(vector<TimeSeries*> & TimeSeries, int totalSteps, f
       std::string azname  = dset_names[i] + "CMPAZ";
       /* createAttr(grp, incname.c_str(), H5T_NATIVE_FLOAT, attr_space1); */
       /* createAttr(grp, azname.c_str(), H5T_NATIVE_FLOAT, attr_space1); */
-      createWriteAttr(grp, incname.c_str(), H5T_NATIVE_FLOAT, attr_space1, &cmpazs[i]);
-      createWriteAttr(grp, azname.c_str(), H5T_NATIVE_FLOAT, attr_space1, &cmpincs[i]);
+      createWriteAttr(grp, incname.c_str(), H5T_NATIVE_FLOAT, attr_space1, &cmpincs[axis]);
+      createWriteAttr(grp, azname.c_str(), H5T_NATIVE_FLOAT, attr_space1, &cmpazs[axis]);
 #else
       /* createAttr(dset, "CMPINC", H5T_NATIVE_FLOAT, attr_space1); */
       /* createAttr(dset, "CMPAZ", H5T_NATIVE_FLOAT, attr_space1); */
-      createWriteAttr(grp, "CMPAZ", H5T_NATIVE_FLOAT, attr_space1, &cmpazs[i]);
-      createWriteAttr(grp, "CMPINC", H5T_NATIVE_FLOAT, attr_space1, &cmpincs[i]);
+      createWriteAttr(grp, "CMPAZ", H5T_NATIVE_FLOAT, attr_space1, &cmpazs[axis]);
+      createWriteAttr(grp, "CMPINC", H5T_NATIVE_FLOAT, attr_space1, &cmpincs[axis]);
 #endif
       H5Dclose(dset);
     }

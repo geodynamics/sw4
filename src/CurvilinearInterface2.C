@@ -1,3 +1,7 @@
+#include "InterfacePlane.h"
+#include <limits>
+#include <cmath>
+#include <sstream>
 #include "Sarray.h"
 #include "EW.h"
 #include "CurvilinearInterface2.h"
@@ -12,7 +16,7 @@ extern "C" {
    void F77_FUNC(dgetrs,DGETRS)(char*, int*, int*, double*, int*, int*, double*, int*, int*);
 }
 
-void bndryOpNoGhostc( double *acof_no_gp, double *ghcof_no_gp, double *sbop_no_gp );
+void bndryOpNoGhostc( float_sw4 *acof_no_gp, float_sw4 *ghcof_no_gp, float_sw4 *sbop_no_gp );
 
 void curvilinear4sgwind( int, int, int, int, int, int, int, int, float_sw4*, float_sw4*, float_sw4*,
                          float_sw4*, float_sw4*, float_sw4*, int*, float_sw4*, float_sw4*, float_sw4*, float_sw4*,
@@ -248,7 +252,7 @@ void CurvilinearInterface2::init_arrays( vector<float_sw4*>& a_strx,
  // Repackage Mass_block into array of fortran order.
    int nimb = (m_Mass_block.m_ie-m_Mass_block.m_ib+1);
    size_t msize = nimb*(m_Mass_block.m_je-m_Mass_block.m_jb+1);
-   m_mass_block = new float_sw4[9*msize];
+   m_mass_block = new double[9*msize];
    for( int j=m_jb+m_nghost ; j <= m_je-m_nghost ; j++ )
       for( int i=m_ib+m_nghost ; i <= m_ie-m_nghost ; i++ )
       {
@@ -481,6 +485,9 @@ void CurvilinearInterface2::impose_ic( std::vector<Sarray>& a_U, float_sw4 t,
    interface_rhs( rhs, U_c, U_f, F_c, F_f, Alpha_c, Alpha_f );
 
    // 4.b Left hand side, lhs*x
+#ifdef SW4_SINGLE_PRECISION
+   solve_interface_double(U_c,rhs,t);
+#else
    Sarray lhs(rhs), residual(rhs);
    interface_lhs( lhs, U_c );
 
@@ -568,6 +575,7 @@ void CurvilinearInterface2::impose_ic( std::vector<Sarray>& a_U, float_sw4 t,
       std::cout << "     scaled res = " << scalef*maxres << " abstol= " << m_abstol 
                 << std::endl;
    }
+#endif
 // 5. Copy U_c and U_f back to a_U, only k=0 for U_c and k=n3f for U_f.
    a_U[m_gc].copy_kplane2(U_c,0);     // have computed U_c:s ghost points
    a_U[m_gf].copy_kplane2(U_f,m_nkf);   // .. and U_f:s interface points
@@ -1437,3 +1445,91 @@ void CurvilinearInterface2::communicate_array1d( float_sw4* u, int n, int dir, i
   MPI_Wait( &req1, &status );
   MPI_Wait( &req2, &status );
 }
+
+#ifdef SW4_SINGLE_PRECISION
+void CurvilinearInterface2::solve_interface_double(Sarray& uc, Sarray& rhs, float_sw4 time)
+{
+   using namespace sw4_interface;
+   Plane ghost(m_ib,m_ie,m_jb,m_je), lu(ghost), traction(ghost), residual(ghost);
+   Plane fine(m_ibf,m_ief,m_jbf,m_jef);
+   const bool homogeneous = !m_tw && !m_psource;
+   Halo halo(ghost,m_nghost);
+   const MPI_Comm comm=m_ew->m_cartesian_communicator;
+   const double scale=double(m_ew->m_global_nx[m_gc]-1)*(m_ew->m_global_ny[m_gc]-1);
+   if (!std::isfinite(scale) || scale<=0) MPI_Abort(comm,1);
+   for (int j=m_jb;j<=m_je;++j)
+      for (int i=m_ib;i<=m_ie;++i)
+         for (int c=0;c<3;++c) ghost(i,j)[c]=uc(c+1,i,j,0);
+
+   double initial=0, norm=0;
+   int iter=0;
+   for (;;) {
+      // The normal elastic operator is mu*(n.n)*I + (mu+lambda)*n*n^T.
+      // The same operator enters both the vertical stencil and normal stress.
+      for (int j=m_jb;j<=m_je;++j)
+         for (int i=m_ib;i<=m_ie;++i) {
+            const double sx=m_strx_c[i-m_ib], sy=m_stry_c[j-m_jb];
+            const Vector n={sx*m_met_c(2,i,j,1), sy*m_met_c(3,i,j,1), m_met_c(4,i,j,1)};
+            const auto& x=ghost(i,j);
+            const double normal=n[0]*x[0]+n[1]*x[1]+n[2]*x[2];
+            const double norm2=n[0]*n[0]+n[1]*n[1]+n[2]*n[2];
+            const double mu=m_mu_c(i,j,1), lambda=m_lambda_c(i,j,1);
+            const double coeff=double(m_ghcof[0])/(double(m_jac_c(i,j,1))*m_rho_c(i,j,1));
+            for (int c=0;c<3;++c) {
+               const double stress=mu*norm2*x[c]+(mu+lambda)*n[c]*normal;
+               traction(i,j)[c]=stress*m_sbop[0]/(sx*sy);
+               lu(i,j)[c]=homogeneous && physical_ghost(lu,i,j,m_isbndry,m_nghost) ? 0 : coeff*stress;
+            }
+         }
+      for (int j=m_jbf;j<=m_jef;++j)
+         for (int i=m_ibf;i<=m_ief;++i) {
+            if (homogeneous && physical_ghost(fine,i,j,m_isbndry,m_nghost)) continue;
+            const double w=(17./48)*m_jac_f(i,j,m_nkf)*m_rho_f(i,j,m_nkf)/
+                           (double(m_strx_f[i-m_ibf])*m_stry_f[j-m_jbf]);
+            fine(i,j)=prolong(lu,i,j);
+            for (double& value : fine(i,j)) value*=w;
+         }
+      double local=0;
+      for (int j=m_Mass_block.m_jb;j<=m_Mass_block.m_je;++j)
+         for (int i=m_Mass_block.m_ib;i<=m_Mass_block.m_ie;++i) {
+            Vector r=restrict_to_coarse(fine,i,j);
+            for (int c=0;c<3;++c) {
+               r[c]+=double(rhs(c+1,i,j,1))-traction(i,j)[c];
+               local=std::max(local,std::isfinite(r[c]) ? std::abs(r[c]) : std::numeric_limits<double>::infinity());
+            }
+            residual(i,j)=r;
+         }
+      MPI_Allreduce(&local,&norm,1,MPI_DOUBLE,MPI_MAX,comm);
+      if (iter==0) initial=norm;
+      if (std::isfinite(norm) && (norm<=m_reltol*initial || scale*norm<=m_abstol)) break;
+      if (!std::isfinite(norm) || iter>=m_maxit) {
+         if (m_ew->getRank()==0)
+            std::cerr << "ERROR: no convergence in curvilinear interface at time " << time
+                      << " after " << iter << " iterations; residual=" << norm
+                      << " scaled residual=" << scale*norm << std::endl;
+         MPI_Abort(comm,1);
+      }
+      for (int j=m_Mass_block.m_jb;j<=m_Mass_block.m_je;++j)
+         for (int i=m_Mass_block.m_ib;i<=m_Mass_block.m_ie;++i) {
+            const size_t index=i-m_Mass_block.m_ib+size_t(m_Mass_block.m_ni)*(j-m_Mass_block.m_jb);
+            const double* inverse=m_mass_block+9*index;
+            const auto& r=residual(i,j);
+            for (int c=0;c<3;++c)
+               ghost(i,j)[c]-=inverse[c]*r[0]+inverse[c+3]*r[1]+inverse[c+6]*r[2];
+         }
+      halo.exchange(ghost,m_ew->m_neighbor,comm);
+      ++iter;
+   }
+   if (m_ew->getRank()==0 && m_ew->getVerbosity()>=3) {
+      std::ostringstream line;
+      line.precision(17);
+      line << "Curvilinear interface: grid=" << m_gc << " time=" << time
+           << " iterations=" << iter << " relative_residual=" << (initial ? norm/initial : 0)
+           << " scaled_residual=" << scale*norm << '\n';
+      std::cout << line.str();
+   }
+   for (int j=m_jb;j<=m_je;++j)
+      for (int i=m_ib;i<=m_ie;++i)
+         for (int c=0;c<3;++c) uc(c+1,i,j,0)=ghost(i,j)[c];
+}
+#endif

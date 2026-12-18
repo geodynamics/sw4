@@ -185,9 +185,9 @@ extern "C" {
 	     float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4* );
    void energy4( int*, int*, int*, int*, int*, int*,  int*, int*, int*, int*, int*, int*, int*,
 		 float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4*,
-		 float_sw4*, float_sw4*, float_sw4* );
+		 float_sw4*, float_sw4*, double* );
    void energy4c( int*, int*, int*, int*, int*, int*,  int*, int*, int*, int*, int*, int*, int*,
-	       float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4* );
+	       float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4*, double* );
    void lambexact( int*, int*, int*, int*, int*, int*, double*, double*, double*, double*, double*,
 				       double*, double*, double*, int* );
    void curvilinear4( int*, int*, int*, int*, int*, int*, float_sw4*, float_sw4*, float_sw4*, float_sw4*, float_sw4*,
@@ -275,11 +275,11 @@ void energy4_ci( int ifirst, int ilast, int jfirst, int jlast, int kfirst, int k
 		 int i1, int i2, int j1, int j2, int k1, int k2, int* onesided,
 		 float_sw4* __restrict__ a_um, float_sw4* __restrict__ a_u, float_sw4* __restrict__ a_up,
 		 float_sw4* __restrict__ a_rho, float_sw4 h, float_sw4* a_strx, float_sw4* a_stry, float_sw4* a_strz,
-		 float_sw4& a_energy );
+		 double& a_energy );
 void energy4c_ci( int ifirst, int ilast, int jfirst, int jlast, int kfirst, int klast,
 		  int i1, int i2, int j1, int j2, int k1, int k2, int* onesided,
 		  float_sw4* __restrict__ a_um, float_sw4* __restrict__ a_u, float_sw4* __restrict__ a_up,
-		  float_sw4* __restrict__ a_rho, float_sw4* __restrict__ a_jac, float_sw4& a_energy );
+		  float_sw4* __restrict__ a_rho, float_sw4* __restrict__ a_jac, double& a_energy );
 void addgradrho_ci( int ifirst, int ilast, int jfirst, int jlast, int kfirst, int klast,
 		    int ifirstact, int ilastact, int jfirstact, int jlastact, 
 		    int kfirstact, int klastact, int nk,
@@ -1277,7 +1277,7 @@ void EW::computeLowTopoGridPoint(int & iLow,
       
 //-----------------------------------------------------------------------
 int EW::computeNearestGridPoint2( int& a_i, int& a_j, int& a_k, int& a_g,
-                                  float_sw4 a_x, float_sw4 a_y, float_sw4 a_z )
+                                  double a_x, double a_y, double a_z )
 {
    int success = 0;
    if( a_z >= m_zmin[mNumberOfCartesianGrids-1] )
@@ -3562,14 +3562,14 @@ void EW::get_exact_point_source( float_sw4* up, float_sw4 t, int g, Source& sour
 complex<float_sw4> asin(complex<float_sw4> z)
 {
   complex<float_sw4> I(0,1);
-  return -I*log(I*z + sqrt(1. - pow(z,2)));
+  return -I*log(I*z + sqrt(float_sw4(1) - pow(z,2)));
 }
  
 //-----------------------------------------------------------------------
 complex<float_sw4> atan(complex<float_sw4> z)
 {
   complex<float_sw4> I(0,1);
-  return I/2.*log((I + z)/(I - z));
+  return I/float_sw4(2)*log((I + z)/(I - z));
 }
  
 //-----------------------------------------------------------------------
@@ -5828,7 +5828,7 @@ void EW::compute_energy( float_sw4 dt, bool write_file, vector<Sarray>& Um,
 			 vector<Sarray>& U, vector<Sarray>& Up, int step, int event )
 {
 // Compute energy
-   float_sw4 energy    = 0;
+   double energy    = 0;
    for( int g=0; g < mNumberOfGrids ; g++ )
    {
       int istart = m_iStartInt[g];
@@ -5841,7 +5841,7 @@ void EW::compute_energy( float_sw4 dt, bool write_file, vector<Sarray>& Um,
       float_sw4* u_ptr   = U[g].c_ptr();
       float_sw4* um_ptr  = Um[g].c_ptr();
       float_sw4* rho_ptr = mRho[g].c_ptr();
-      float_sw4 locenergy;
+      double locenergy;
       int* onesided_ptr = m_onesided[g];
 //      if( topographyExists() && g == mNumberOfGrids-1 )
       if( topographyExists() && g >= mNumberOfCartesianGrids )
@@ -5874,9 +5874,9 @@ void EW::compute_energy( float_sw4 dt, bool write_file, vector<Sarray>& Um,
       }
       energy += locenergy;
    }
-   energy /= (dt*dt);
-   float_sw4 energytmp = energy;
-   MPI_Allreduce( &energytmp, &energy, 1, m_mpifloat, MPI_SUM, m_cartesian_communicator );
+   energy /= (static_cast<double>(dt)*dt);
+   double energytmp = energy;
+   MPI_Allreduce( &energytmp, &energy, 1, MPI_DOUBLE, MPI_SUM, m_cartesian_communicator );
    int eglobal=local_to_global_event(event);
    m_energy_test->record_data( energy, step, write_file, m_myRank, mPath[eglobal] );
 }
@@ -5971,7 +5971,7 @@ void EW::extractTopographyFromGridFile( string a_topoFileName )
 
       for (j=1; j<=Nlat; j++)
          for (i=1; i<=Nlon; i++)
-            ret = fscanf(gridfile, "%le %le %le", &lonv[i], &latv[j], &gridElev(1,i,j,1));
+            ret = fscanf(gridfile, "%le %le " SW4_SCAN_REAL, &lonv[i], &latv[j], &gridElev(1,i,j,1));
       fclose(gridfile);
    }
    else
@@ -5987,7 +5987,14 @@ void EW::extractTopographyFromGridFile( string a_topoFileName )
 
       nr=read(fd,lonv,(Nlon+1)*sizeof(double));
       nr=read(fd,latv,(Nlat+1)*sizeof(double));
-      nr=read(fd,gridElev.c_ptr(),Nlon*Nlat*sizeof(double));
+      // Elevations on disk are doubles, independent of the wavefield precision.
+      std::vector<double> row(Nlon);
+      for (int j=1; j<=Nlat; ++j) {
+         const size_t bytes=row.size()*sizeof(double);
+         const ssize_t got=read(fd,row.data(),bytes);
+         CHECK_INPUT(got>=0 && static_cast<size_t>(got)==bytes, "Incomplete binary topography row " << j);
+         for (int i=1;i<=Nlon;++i) gridElev(1,i,j,1)=row[i-1];
+      }
       close(fd);
    }
   
@@ -6189,7 +6196,7 @@ void EW::extractTopographyFromCartesianFile(string a_topoFileName)
 
    for (j=1; j<=Ny; j++)
       for (i=1; i<=Nx; i++)
-	 ret = fscanf(gridfile, "%le %le %le", &xv[i], &yv[j], &gridElev(1,i,j,1));
+	 ret = fscanf(gridfile, SW4_SCAN_REAL " " SW4_SCAN_REAL " " SW4_SCAN_REAL, &xv[i], &yv[j], &gridElev(1,i,j,1));
    fclose(gridfile);
   
    if (proc_zero())
@@ -6622,7 +6629,7 @@ void EW::extractTopographyFromRfile( std::string a_topoFileName )
                    " difference = " << alpha-mGeoAz );
 
       // ---------- origin on file
-      float_sw4 lon0, lat0;
+      double lon0, lat0;
       nr = read( fd, &lon0, sizeof(double));
       if( nr != sizeof(double) )
       {

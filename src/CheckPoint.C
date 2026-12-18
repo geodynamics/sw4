@@ -29,7 +29,7 @@ CheckPoint::CheckPoint( EW* a_ew ) :
    mStartTime(0.0),
    mCheckPointFile(" "),
    mPreceedZeros(0),
-   m_double(true),
+   m_double(sizeof(float_sw4) == sizeof(double)),
    mRestartFile(" "),
    m_winallocated(false),
    m_bufsize(0),
@@ -58,7 +58,7 @@ CheckPoint::CheckPoint( EW* a_ew,
    mStartTime(0.0),
    mCheckPointFile(fname),
    mPreceedZeros(0),
-   m_double(true),
+   m_double(sizeof(float_sw4) == sizeof(double)),
    mRestartFile("restart"),
    m_winallocated(false),
    m_bufsize(bufsize),
@@ -71,7 +71,6 @@ CheckPoint::CheckPoint( EW* a_ew,
 #endif
    m_kji_order(true)
 {
-   m_double = sizeof(float_sw4)==sizeof(double);
 }
 
 //-----------------------------------------------------------------------
@@ -83,7 +82,7 @@ CheckPoint::CheckPoint( EW* a_ew, string fname, size_t bufsize ) :
    mStartTime(0.0),
    mCheckPointFile("chkpt"),
    mPreceedZeros(0),
-   m_double(true),
+   m_double(sizeof(float_sw4) == sizeof(double)),
    mRestartFile(fname),
    m_winallocated(false),
    m_bufsize(bufsize),
@@ -95,7 +94,6 @@ CheckPoint::CheckPoint( EW* a_ew, string fname, size_t bufsize ) :
 #endif
    mDoRestart(true)
 {
-   m_double = sizeof(float_sw4)==sizeof(double);
 }
 
 //-----------------------------------------------------------------------
