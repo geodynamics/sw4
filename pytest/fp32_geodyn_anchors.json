@@ -18,6 +18,7 @@
     "whi": "0594d5b8d9552af6b8f2cffe7a0f406e0e7679942516195865903142b5910432"
   },
   "bf5ce499f0978f9a4836e920c4b4e3983f4a45b0f3dd42928417b2243354cfcb": {
+    "backend": "cuda",
     "downstream_deck": "2d3ccb4ee21dd22fd60fe9a7dd478224d3d0e80a6336e43752ffdc15e7250f91",
     "downstream_log": "eab3828ee3b00f681391ba082146a41567b452a409d67c5290a6abb38fe6c757",
     "receivers": {

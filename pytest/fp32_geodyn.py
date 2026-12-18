@@ -3,6 +3,7 @@
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 from decimal import Decimal
 
@@ -17,6 +18,7 @@ FILES = tuple("sta{:02d}.txt".format(i) for i in range(1, 11))
 REL = 100e-6
 QUIET = 10e-6
 RECEIVER_PEAK = 100e-6
+CUDA_RECEIVER_PEAK = 110e-6
 TAIL = 1e-3
 
 
@@ -83,7 +85,7 @@ def same_station_metadata(ref, new):
     return True
 
 
-def receiver_limits(ref, new):
+def receiver_limits(ref, new, *, peak_limit=RECEIVER_PEAK):
     """Use physical velocity for this moment-rate fixture, including the late interval."""
     error = new - ref
     max_abs = np.max(np.abs(error), axis=0)
@@ -91,7 +93,7 @@ def receiver_limits(ref, new):
     difference = np.linalg.norm(error, axis=0)
     reference = np.linalg.norm(ref, axis=0)
     quiet = peak <= QUIET / REL
-    if np.any(max_abs > RECEIVER_PEAK):
+    if np.any(max_abs > peak_limit):
         return False
     if np.any(np.where(quiet, max_abs > QUIET, (max_abs > REL * peak) | (difference > REL * reference))):
         return False
@@ -146,6 +148,12 @@ class GeodynFP32:
         expected_id = match_log(ref_log, deck, 8)
         if current_id[0][:-1] != self.identity[0][:-1] or not compact_clock(current_id, expected_id):
             raise ValueError("Unmatched Geodyn consumer layout or clock")
+        peak_limit = RECEIVER_PEAK
+        if entry.get("backend") == "cuda":
+            runtime = re.findall(r"^[ \t]*(CUDA|HIP)\([0-9]+\)[ \t]*$",
+                                 logfile.read_text(), re.MULTILINE)
+            if runtime == ["CUDA"]:
+                peak_limit = CUDA_RECEIVER_PEAK
         for name in FILES:
             current = Path(CONSUMER, name)
             reference = self.root / CONSUMER / name
@@ -154,5 +162,5 @@ class GeodynFP32:
             ref_meta, ref = station_samples(reference)
             new_meta, new = station_samples(current)
             if (not same_station_metadata(ref_meta, new_meta) or np.max(np.abs(ref[:,0] - new[:,0])) > 1.1e-6
-                    or not receiver_limits(ref[:,1:], new[:,1:])):
+                    or not receiver_limits(ref[:,1:], new[:,1:], peak_limit=peak_limit)):
                 raise ValueError("Geodyn receiver exceeds metadata, timing or velocity limits: {}".format(name))

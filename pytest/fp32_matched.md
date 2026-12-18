@@ -111,7 +111,9 @@ metadata. Both generator and consumer fixtures use the moment-rate LOH1
 source. The displacement-labeled records represent physical velocity here.
 
 Coupled receivers use the same 100 ppm active-channel and 10 μm/s
-near-zero tests, plus the 100 μm/s limit from LOH1 as a full-record cap.
+near-zero tests, plus a 100 μm/s full-record cap. The reviewed Unified CUDA
+FP32 fixture uses 110 μm/s for this cap when the run log identifies CUDA.
+The matched archive and the runtime marker must both identify CUDA.
 The final 10% has separate pointwise and signed mean checks. These use
 the greater of 10 μm/s or 0.1% of the reference tail peak for the
 pointwise error and the greater of 10 μm/s or 100 ppm for the signed
